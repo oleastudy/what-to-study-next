@@ -1,6 +1,6 @@
 # Terminal run from a fresh clone
 
-Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at 9b4886e (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
+Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at b6a2613 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
 
 ```sh
 git clone https://github.com/oleastudy/what-to-study-next.git && cd what-to-study-next
@@ -163,11 +163,12 @@ New evidence:
   dec.a.1.answer (event 4) answered ex.income-headline.v1 with option b: correct; used by the new decision for rank 1 ex.match-both.v1
 So: the new choice rests on new evidence dec.a.1.answer.
 Ranking changes:
-  ex.income-headline.v1: rank 1, priority 1 -> not a candidate
-  ex.match-both.v1: not a candidate -> rank 1, priority 3
+  ex.income-headline.v1: rank 1, priority 1 -> not a candidate (already attempted as dec.a.1.answer, and only exercises not yet attempted are eligible)
+  ex.match-both.v1: not a candidate -> rank 1, priority 3 (before: its component skills did not all have a correct latest answer)
    ✓ the winner moved
    ✓ to the two-case exercise
    ✓ because of the new attempt
+   ✓ and says why the old choice dropped out
 
 ━━ 5. (continued) The original explanation still shows the evidence it had
 $ ./demo why dec.a.1
