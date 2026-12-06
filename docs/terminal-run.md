@@ -1,6 +1,6 @@
 # Terminal run from a fresh clone
 
-Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at 1b19d03 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
+Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at a4eca83 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
 
 ```sh
 git clone https://github.com/oleastudy/what-to-study-next.git && cd what-to-study-next
@@ -12,7 +12,7 @@ This is the `scripts/terminal-run.sh` part of that output. Each `./demo` line is
 ```text
 ━━ 1. Start clean, then compare two learners with the same 2/3 score
 $ ./demo reset
-Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 9de5e15b5679…)
+Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 2286115c6a1d…)
 
 ━━ 1. (continued)
 $ ./demo compare A B --minutes 15
@@ -49,15 +49,15 @@ Chosen: ex.income-headline.v1 (10 min), the latest answer on this skill was wron
   Skill:   Withhold a comparison when the uncertainty is too large (skill.withhold-claim)
   Answer:  evt.a.2, event 2, on item.income-claim.v1: chose (a), wrong
   Source:  "The red “NO” in the statistically different column tells us that they are not statistically different from each other."
-           Bureau's worked test of block group 1 vs 5 medians finds no statistically significant difference.
            Using American Community Survey Estimates and Margins of Error, transcript PDF p10 (psg.income-not-different)
+  Context: The sentences before it on this page name the pair: block group 1 ($37,284) and block group 5 ($76,850) median household incomes, tested and found not statistically different. (our summary, not a quotation)
 
 Alternative shown: ex.read-age.v1 (8 min), the latest answer on this skill was correct
   Skill:   Read an ACS estimate with its margin of error (skill.read-estimate)
   Answer:  evt.a.1, event 1, on item.read-income.v1: chose (a), correct
   Source:  "the margin of error provided by the Census Bureau are always in the same units as the respective estimates. For instance, a percent estimate will have a margin of error that's in percents, and a median income estimate will have a margin of error in dollars."
-           Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars.
            Introduction to the American Community Survey, transcript PDF p6 (psg.intro-units)
+  Context: Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars. (our summary, not a quotation)
 
 Why ex.income-headline.v1 ranks above ex.read-age.v1: priority 1 (the latest answer on this skill was wrong) comes before priority 4 (the latest answer on this skill was correct).
 
@@ -78,30 +78,30 @@ Chosen: ex.income-headline.v1 (10 min), rank 1, priority 1: the latest answer on
     Chose (a): Block group 5 has the higher median income, because its estimate is more than twice block group 1's.
     Key:     wrong. A large gap between estimates is not enough on its own. With these margins of error, the Bureau's test finds no statistically significant difference.
   Judgment tested: skill.withhold-claim (Withhold a comparison when the uncertainty is too large)
-  Teaching: psg.slide-bg1, Using American Community Survey Estimates and Margins of Error, slides PDF p16
+  Source:   psg.slide-bg1, Using American Community Survey Estimates and Margins of Error, slides PDF p16
     "Block Group 1 37,284 +/-20,922"
     https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-presentation.pdf#page=16
-  Teaching: psg.slide-bg5, Using American Community Survey Estimates and Margins of Error, slides PDF p16
+  Source:   psg.slide-bg5, Using American Community Survey Estimates and Margins of Error, slides PDF p16
     "Block Group 5 76,850 +/-47,200"
     https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-presentation.pdf#page=16
-  Teaching: psg.income-not-different, Using American Community Survey Estimates and Margins of Error, transcript PDF p10
+  Source:   psg.income-not-different, Using American Community Survey Estimates and Margins of Error, transcript PDF p10
     "The red “NO” in the statistically different column tells us that they are not statistically different from each other."
     https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
 
 Alternative shown: ex.read-age.v1 (8 min), rank 2, priority 4: the latest answer on this skill was correct
   Task:      Read one estimate and its margin of error.
   Earlier answer: evt.a.1 (event 1) on item.read-income.v1
-    Prompt:  In the Bureau's hypothetical example, block group 1 has a median household income estimate of $37,284 ± $20,922, with the margin of error at 90 percent confidence as ACS publishes it. Which reading is correct?
+    Prompt:  In the Bureau's hypothetical example, block group 1 has a median household income estimate of $37,284 ± $20,922. Margins of error here are at the 90 percent confidence level, the level ACS uses. Which reading is correct?
     Chose (a): The estimate is $37,284 and the margin of error is also in dollars, so the 90 percent confidence interval runs from $16,362 to $58,206.
     Key:     correct. ACS margins of error are in the same units as the estimate and are published at 90 percent confidence. Estimate plus or minus MOE gives the interval.
   Judgment tested: skill.read-estimate (Read an ACS estimate with its margin of error)
-  Teaching: psg.age-values, Using American Community Survey Estimates and Margins of Error, transcript PDF p10
+  Source:   psg.age-values, Using American Community Survey Estimates and Margins of Error, transcript PDF p10
     "This example uses 2024 ACS 1-year data. So the median age for the U.S. is 39.2 while the median age for the total population of New York is 40.1."
     https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
-  Teaching: psg.age-moes, Using American Community Survey Estimates and Margins of Error, transcript PDF p12
+  Source:   psg.age-moes, Using American Community Survey Estimates and Margins of Error, transcript PDF p12
     "For the U.S. MOE, 0.1 squared is 0.01. For New York MOE, 0.2 squared equals 0.04."
     https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
-  Teaching: psg.moe-plusminus, Using American Community Survey Estimates and Margins of Error, transcript PDF p7
+  Source:   psg.moe-plusminus, Using American Community Survey Estimates and Margins of Error, transcript PDF p7
     "our MOEs are always displayed with a plus or minus sign. Now this is a good clue to remember that the estimate plus or minus the margin of error provides the confidence interval."
     https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=7
 
@@ -177,15 +177,15 @@ Chosen: ex.income-headline.v1 (10 min), the latest answer on this skill was wron
   Skill:   Withhold a comparison when the uncertainty is too large (skill.withhold-claim)
   Answer:  evt.a.2, event 2, on item.income-claim.v1: chose (a), wrong
   Source:  "The red “NO” in the statistically different column tells us that they are not statistically different from each other."
-           Bureau's worked test of block group 1 vs 5 medians finds no statistically significant difference.
            Using American Community Survey Estimates and Margins of Error, transcript PDF p10 (psg.income-not-different)
+  Context: The sentences before it on this page name the pair: block group 1 ($37,284) and block group 5 ($76,850) median household incomes, tested and found not statistically different. (our summary, not a quotation)
 
 Alternative shown: ex.read-age.v1 (8 min), the latest answer on this skill was correct
   Skill:   Read an ACS estimate with its margin of error (skill.read-estimate)
   Answer:  evt.a.1, event 1, on item.read-income.v1: chose (a), correct
   Source:  "the margin of error provided by the Census Bureau are always in the same units as the respective estimates. For instance, a percent estimate will have a margin of error that's in percents, and a median income estimate will have a margin of error in dollars."
-           Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars.
            Introduction to the American Community Survey, transcript PDF p6 (psg.intro-units)
+  Context: Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars. (our summary, not a quotation)
 
 Why ex.income-headline.v1 ranks above ex.read-age.v1: priority 1 (the latest answer on this skill was wrong) comes before priority 4 (the latest answer on this skill was correct).
 
@@ -256,7 +256,7 @@ Next:        ex.read-age.v1 (8 min)
 Alternative: ex.age-sentence.v1 (10 min)
   because    the latest answer on this skill was correct [skill.defend-comparison]
   evidence   evt.a.3 on item.age-claim.v1 (correct)
-Open need:   skill.withhold-claim (latest answer evt.a.2 was wrong): no fresh exercise for this need
+Still to work on: skill.withhold-claim (latest answer evt.a.2 was wrong): no fresh exercise for this need
 Explain:     ./demo why dec.a.2
    ✓ the income headline is no longer a candidate
    ✓ A's need is still reported, with nothing fresh to practise
@@ -269,19 +269,19 @@ Chosen: ex.read-age.v1 (8 min), the latest answer on this skill was correct
   Skill:   Read an ACS estimate with its margin of error (skill.read-estimate)
   Answer:  evt.a.1, event 1, on item.read-income.v1: chose (a), correct
   Source:  "the margin of error provided by the Census Bureau are always in the same units as the respective estimates. For instance, a percent estimate will have a margin of error that's in percents, and a median income estimate will have a margin of error in dollars."
-           Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars.
            Introduction to the American Community Survey, transcript PDF p6 (psg.intro-units)
+  Context: Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars. (our summary, not a quotation)
 
 Alternative shown: ex.age-sentence.v1 (10 min), the latest answer on this skill was correct
   Skill:   Recognise when a comparison can be defended (skill.defend-comparison)
   Answer:  evt.a.3, event 3, on item.age-claim.v1: chose (a), correct
   Source:  "Since 4.02 is greater than 1, we can say with 90 percent confidence that the median age of the population of New York is statistically different than the national median age."
-           Bureau's worked comparison finds the two median ages statistically different at 90 percent confidence.
            Using American Community Survey Estimates and Margins of Error, transcript PDF p12 (psg.age-significant)
+  Context: In the worked example on this page, the U.S. and New York State median ages are found statistically different at 90 percent confidence. (our summary, not a quotation)
 
 Why ex.read-age.v1 ranks above ex.age-sentence.v1: both have priority 4 (the latest answer on this skill was correct); authored order 1 comes before 3.
 
-Open need: skill.withhold-claim (latest answer evt.a.2 was wrong): no fresh exercise for this need.
+Still to work on: skill.withhold-claim (latest answer evt.a.2 was wrong): no fresh exercise for this need.
 
 More: ./demo why dec.a.2 --full   (prompts, rationales, all sources, the rule, the graph path)
    ✓ no row for the removed exercise
