@@ -164,6 +164,7 @@ test("the default why is short and points to --full; --full keeps the detail", (
   assert.match(short, /Answer: +evt\.a\.2, event 2, on item\.income-claim\.v1: chose \(a\), wrong/);
   assert.match(short, /Source: +"The red “NO”/); // the passage the chosen option cites first
   assert.match(short, /--full/);
+  assert.match(short, /Graph: +\(dec\.a\.1\)-\[:HAS_CANDIDATE\]->\(rank 1\)-\[:USED\]->\(evt\.a\.2\)-\[:ANSWERED\]->\(item\.income-claim\.v1\)-\[:TARGETS\]->\(skill\.withhold-claim\)/);
   assert.doesNotMatch(short, /recent_miss|integration_ready|further_practice/);
   const full = demoText(s, "why", d.decision, "--full").stdout;
   assert.match(full, /Prompt:/);

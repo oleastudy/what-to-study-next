@@ -9,11 +9,11 @@ This is a small, standalone example built on the embedded [Relate](https://relat
 
 Every figure and Bureau finding used here rests on a verbatim, page-cited quotation from the published webinar materials. See `sources/manifest.json` and `sources/VERIFICATION.md`. The confidence intervals in the exercises were calculated for this example.
 
-Two synthetic learners each answered three earlier questions and scored 2/3. Learner A claimed a difference the margins of error could not support. Learner B held back a comparison the evidence did support. One Cypher query, run over the same menu of exercises, recommends a different next exercise for each. It shows the earlier answer that decided the choice, the judgment that answer tested, and the Census passage it rests on. After a new answer is recorded, the query runs again in a new process and names the attempt that changed the recommendation.
+Two synthetic learners each answered three earlier questions and scored 2/3. Learner A claimed a difference the margins of error could not support. Learner B held back a comparison the evidence did support. One Cypher query, run over the same menu of exercises and the same 15 minutes, recommends one next exercise for each, and the two differ. Each recommendation can be explained: the earlier answer that decided it, the judgment that answer tested, and the Census passage it rests on. After a new answer is recorded, `plan` reruns the Cypher ranking in a new process, and `diff` compares the two saved decisions to identify the new evidence.
 
 ## Try it
 
-Tested with Node 22.23.3 and `@relate/relate` 1.5.0 on linux-arm64.
+Tested with Node 22.23.3 and `@relate/relate` 1.5.0 on linux-arm64, and reproduced independently on linux-x64.
 
 ```sh
 npm ci
@@ -21,9 +21,9 @@ npm ci
 ./demo compare A B --minutes 15           # same goal, menu, budget and score; different next exercise
 ./demo why dec.a.1 --alternative read     # A's earlier answer, the judgment it tested, the source, and why not the reading task (--full for more)
 ./demo practise dec.a.1                   # answer A's exercise yourself (or add --option b)
-./demo plan A --minutes 15                # a new process reads the new answer from the file
+./demo plan A --minutes 15                # reruns the Cypher ranking in a new process, reading the new answer from the file
 ./demo plan B --minutes 15                # B's recommendation depends only on B's work
-./demo diff dec.a.1 dec.a.2               # which evidence changed A's ranking
+./demo diff dec.a.1 dec.a.2               # compares the two saved decisions and identifies the new evidence
 ./demo why dec.a.1                        # the original decision still shows the evidence it had
 ./demo inspect                            # nodes, relationships and source locators in the file
 ./demo query "MATCH (r:Recommendation)-[:CHOSE]->(x) RETURN r.id, x.id"   # any read-only Cypher
@@ -40,7 +40,7 @@ Inside the query, lower priority wins:
 3. The two-case exercise, once both of its skills have a correct latest answer.
 4. Further practice on a skill whose latest answer was correct.
 
-Ties go by authored order, then id. Only exercises that fit the time budget, and that the learner has not attempted, are eligible. If a need has no fresh exercise left, or only exercises over the budget, the need is still reported. Source passages explain the choice; they play no part in ranking. Each decision is stored in the graph as a `Recommendation` node. It holds every ranked `Candidate` row, linked to the attempts and source passages behind it, so `why` and `diff` read stored records and never re-rank. Each decision accepts one answer (`practise`). After that, or once newer evidence exists, run `plan` again.
+Ties go by authored order, then id. `--minutes` is the time the learner has available, and each exercise's duration is an authored estimate. Only exercises that fit the time budget, and that the learner has not attempted, are eligible. If a need has no fresh exercise left, or only exercises over the budget, the need is still reported. Source passages explain the choice; they play no part in ranking. Each decision is stored in the graph as a `Recommendation` node. It holds every ranked `Candidate` row, linked to the attempts and source passages behind it, so `why` and `diff` read stored records and never re-rank. Each decision accepts one answer (`practise`). After that, or once newer evidence exists, run `plan` again.
 
 `fixtures/census.rl` is a native Relate store. The inputs that build it are public: `fixtures/seed/census.json` (the authored exercises and learners) and `sources/manifest.json` (the attributed Census passages). The demo commands refuse to write to the fixture. They work on the copy that `./demo reset` makes, and only `./demo seed` rebuilds the fixture itself. `./demo verify-fixture` rebuilds the store from the inputs and compares it with the shipped file by logical id.
 

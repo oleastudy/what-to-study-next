@@ -388,6 +388,11 @@ const render = {
     if (!w.winner) return [head, "No exercise fitted; nothing was chosen.", ...needLines].join("\n");
     const show = w.full ? renderCandidate : compactCandidate;
     const parts = [head, "", show("Chosen", w.winner)];
+    if (!w.full) {
+      for (const e of w.winner.evidence) {
+        parts.push(`  Graph:   (${w.decision})-[:HAS_CANDIDATE]->(rank ${w.winner.rank})-[:USED]->(${e.attempt})-[:ANSWERED]->(${e.item})-[:TARGETS]->(${e.skill})`);
+      }
+    }
     if (w.other) {
       parts.push("", show(w.other.displayed ? "Alternative shown" : "Compared with", w.other));
       parts.push("", `Why ${w.winner.exercise} ranks above ${w.other.exercise}: ${w.comparison.text}.`);
