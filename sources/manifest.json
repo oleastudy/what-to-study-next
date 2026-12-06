@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "verified_on": "2026-12-06",
+  "lessons": [
+    {
+      "id": "lesson.acs-intro-2025",
+      "title": "Introduction to the American Community Survey",
+      "publisher": "U.S. Census Bureau, Census Academy",
+      "date": "2025-08-20",
+      "landing_url": "https://www.census.gov/data/academy/webinars/2025/introduction-to-acs.html"
+    },
+    {
+      "id": "lesson.acs-moe-2026",
+      "title": "Using American Community Survey Estimates and Margins of Error",
+      "publisher": "U.S. Census Bureau, Census Academy",
+      "date": "2026-03-11",
+      "landing_url": "https://www.census.gov/data/academy/webinars/2026/using-acs-estimates-margins-of-error.html"
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc.acs-intro-2025.transcript",
+      "lesson": "lesson.acs-intro-2025",
+      "type": "transcript",
+      "url": "https://www2.census.gov/about/training-workshops/2025/2025-08-20-intro-to-acs-transcript.pdf",
+      "sha256": "ae88e739ed3a7ddf9d832f5e3b5f56467f88d705265c79f8c2b55e5e499aee91",
+      "bytes": 124230,
+      "pages": 13
+    },
+    {
+      "id": "doc.acs-moe-2026.transcript",
+      "lesson": "lesson.acs-moe-2026",
+      "type": "transcript",
+      "url": "https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf",
+      "sha256": "90e0e4aee9132f53c5c71751d556d268a936b62a38deefcb419571fe0e7cd486",
+      "bytes": 94778,
+      "pages": 20
+    },
+    {
+      "id": "doc.acs-moe-2026.slides",
+      "lesson": "lesson.acs-moe-2026",
+      "type": "slides",
+      "url": "https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-presentation.pdf",
+      "sha256": "bec82c54d3a686079f687bf3e8abf9238b2a92fcc2a7fa578528176c5a77b77a",
+      "bytes": 2340266,
+      "pages": 50
+    }
+  ],
+  "passages": [
+    {
+      "id": "psg.intro-units",
+      "document": "doc.acs-intro-2025.transcript",
+      "pdf_page": 6,
+      "slide": null,
+      "quote": "the margin of error provided by the Census Bureau are always in the same units as the respective estimates. For instance, a percent estimate will have a margin of error that's in percents, and a median income estimate will have a margin of error in dollars.",
+      "supports": "Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars."
+    },
+    {
+      "id": "psg.intro-confidence",
+      "document": "doc.acs-intro-2025.transcript",
+      "pdf_page": 6,
+      "slide": null,
+      "quote": "The Census Bureau uses a 90% confidence level as its standard. All ACS estimates published on data.census.gov have margins of error calculated at that 90% confidence level.",
+      "supports": "Published ACS margins of error are at the 90 percent confidence level."
+    },
+    {
+      "id": "psg.moe-plusminus",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 7,
+      "slide": null,
+      "quote": "our MOEs are always displayed with a plus or minus sign. Now this is a good clue to remember that the estimate plus or minus the margin of error provides the confidence interval.",
+      "supports": "An estimate and its margin of error are read as estimate plus or minus MOE."
+    },
+    {
+      "id": "psg.slide-units",
+      "document": "doc.acs-moe-2026.slides",
+      "pdf_page": 8,
+      "slide": 8,
+      "quote": "90% confidence level is the Census standard and ACS MOEs are provided in the same unit as the estimate.",
+      "supports": "Slide statement that ACS MOEs share the estimate's unit and are at 90 percent confidence."
+    },
+    {
+      "id": "psg.bg1-hypothetical",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 7,
+      "slide": null,
+      "quote": "our hypothetical block group has a median income of $37,284 and an MOE of $20,922.",
+      "supports": "Block group 1 is explicitly described as hypothetical, with income $37,284 and MOE $20,922."
+    },
+    {
+      "id": "psg.slide-bg1",
+      "document": "doc.acs-moe-2026.slides",
+      "pdf_page": 16,
+      "slide": 16,
+      "quote": "Block Group 1 37,284 +/-20,922",
+      "supports": "Slide table row giving block group 1 median household income and MOE (USD)."
+    },
+    {
+      "id": "psg.slide-bg5",
+      "document": "doc.acs-moe-2026.slides",
+      "pdf_page": 16,
+      "slide": 16,
+      "quote": "Block Group 5 76,850 +/-47,200",
+      "supports": "Slide table row giving block group 5 median household income and MOE (USD)."
+    },
+    {
+      "id": "psg.bg5-moe",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 8,
+      "slide": null,
+      "quote": "the seemingly highest median has an MOE of $47,200. So both estimates therefore have substantial variability.",
+      "supports": "Block group 5 MOE is $47,200; the Bureau says both estimates have substantial variability."
+    },
+    {
+      "id": "psg.hypothetical-moes",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 8,
+      "slide": null,
+      "quote": "In this hypothetical example, the MOEs for these estimates are high.",
+      "supports": "The five block groups are an explicitly hypothetical example with large MOEs."
+    },
+    {
+      "id": "psg.income-not-different",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 10,
+      "slide": null,
+      "quote": "The red “NO” in the statistically different column tells us that they are not statistically different from each other.",
+      "supports": "Bureau's worked test of block group 1 vs 5 medians finds no statistically significant difference."
+    },
+    {
+      "id": "psg.income-cannot-conclude",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 8,
+      "slide": null,
+      "quote": "Unless you take into account these MOEs, you cannot conclude that they are statistically different from one another.",
+      "supports": "Bureau wording: with such MOEs the medians cannot be concluded to differ."
+    },
+    {
+      "id": "psg.age-values",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 10,
+      "slide": null,
+      "quote": "This example uses 2024 ACS 1-year data. So the median age for the U.S. is 39.2 while the median age for the total population of New York is 40.1.",
+      "supports": "Median age figures, 2024 ACS 1-year: US 39.2, New York 40.1."
+    },
+    {
+      "id": "psg.age-moes",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 12,
+      "slide": null,
+      "quote": "For the U.S. MOE, 0.1 squared is 0.01. For New York MOE, 0.2 squared equals 0.04.",
+      "supports": "The margins of error in the age example are 0.1 (US) and 0.2 (New York)."
+    },
+    {
+      "id": "psg.age-significant",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 12,
+      "slide": null,
+      "quote": "Since 4.02 is greater than 1, we can say with 90 percent confidence that the median age of the population of New York is statistically different than the national median age.",
+      "supports": "Bureau's worked comparison finds the two median ages statistically different at 90 percent confidence."
+    },
+    {
+      "id": "psg.test-rule",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 12,
+      "slide": null,
+      "quote": "If the result of the formula is greater than 1.0, then the estimates are statistically different at a 90 percent confidence level.",
+      "supports": "Decision rule used in the worked examples: result greater than 1.0 means statistically different."
+    },
+    {
+      "id": "psg.critical-value",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 5,
+      "slide": null,
+      "quote": "to calculate the MOE at Census Bureau's standard 90 percent confidence level, the SE is multiplied by the critical value of 1.645.",
+      "supports": "MOE at 90 percent confidence is 1.645 times the standard error."
+    },
+    {
+      "id": "psg.slide-rule",
+      "document": "doc.acs-moe-2026.slides",
+      "pdf_page": 24,
+      "slide": 24,
+      "quote": "If the result is greater than 1.0, then the estimates are statistically different at the 90% confidence level",
+      "supports": "Slide stating the decision rule for the Z-score formula modified to use MOEs."
+    }
+  ],
+  "facts": [
+    {
+      "id": "fact.income.bg1",
+      "measure": "median household income",
+      "geography": "Block group 1",
+      "hypothetical": true,
+      "estimate": 37284,
+      "moe": 20922,
+      "unit": "USD",
+      "moe_passage": "psg.bg1-hypothetical",
+      "passages": [
+        "psg.slide-bg1"
+      ]
+    },
+    {
+      "id": "fact.income.bg5",
+      "measure": "median household income",
+      "geography": "Block group 5",
+      "hypothetical": true,
+      "estimate": 76850,
+      "moe": 47200,
+      "unit": "USD",
+      "moe_passage": "psg.bg5-moe",
+      "passages": [
+        "psg.slide-bg5"
+      ]
+    },
+    {
+      "id": "fact.age.us",
+      "measure": "median age, 2024 ACS 1-year",
+      "geography": "United States",
+      "hypothetical": false,
+      "estimate": 39.2,
+      "moe": 0.1,
+      "unit": "years",
+      "moe_passage": "psg.age-moes",
+      "passages": [
+        "psg.age-values",
+        "psg.age-moes"
+      ]
+    },
+    {
+      "id": "fact.age.ny",
+      "measure": "median age, 2024 ACS 1-year",
+      "geography": "New York",
+      "hypothetical": false,
+      "estimate": 40.1,
+      "moe": 0.2,
+      "unit": "years",
+      "moe_passage": "psg.age-moes",
+      "passages": [
+        "psg.age-values",
+        "psg.age-moes"
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "id": "concl.income",
+      "statement": "Block group 5 has the larger estimate, but with these margins of error the Bureau's test finds the two medians not statistically different at the 90 percent confidence level. A briefing cannot claim a difference. It cannot claim the medians are equal either.",
+      "significant": false,
+      "passage": "psg.income-not-different",
+      "authored_note": "The final sentence is this example's framing; the Bureau's passage establishes only that the difference is not significant."
+    },
+    {
+      "id": "concl.age",
+      "statement": "The median age of New York (40.1 +/- 0.2 years) is statistically different from the national median age (39.2 +/- 0.1 years) at the 90 percent confidence level.",
+      "significant": true,
+      "passage": "psg.age-significant"
+    }
+  ],
+  "reuse": {
+    "policy_url": "https://www.census.gov/about/policies/citation.html",
+    "summary": "No explicit copyright or licence statement was found on the Census Bureau policy pages checked. The open data page (https://www.census.gov/about/policies/open-gov.html) says Census Bureau data is freely available for use and re-use, and the citation page asks users to cite the Census Bureau as the source. Short attributed quotations with links are treated as fine; whether the webinar PDFs may be redistributed was not confirmed, so they are not bundled.",
+    "bundled_material": "none; documents are linked and fetched on demand"
+  }
+}

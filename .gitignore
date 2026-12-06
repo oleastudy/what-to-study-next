@@ -24,3 +24,4 @@ CLAUDE.local.md
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+sources/cache/
