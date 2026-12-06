@@ -92,3 +92,21 @@ test("practise on a decision that chose nothing says so", () => {
   const d = demo(s, "plan", "A", "--minutes", "7").json;
   assert.match(demo(s, "practise", d.decision, "--option", "a").error, /chose no exercise/);
 });
+
+test("diff says why an exercise dropped out of the ranking", () => {
+  const s = freshStore("f5-diff-why");
+  const d1 = demo(s, "plan", "A", "--minutes", "15").json;
+  demo(s, "practise", d1.decision, "--option", "b");
+  const d2 = demo(s, "plan", "A", "--minutes", "15").json;
+  const d = demo(s, "diff", d1.decision, d2.decision).json;
+  const dropped = d.moves.find((m) => m.exercise === "ex.income-headline.v1");
+  assert.equal(dropped.after, null);
+  assert.deepEqual(dropped.why_not.attempted, [`${d1.decision}.answer`]);
+  const added = d.moves.find((m) => m.exercise === "ex.match-both.v1");
+  assert.equal(added.before, null);
+  assert.ok(added.why_not_before.draws_on.length === 2);
+  assert.match(demoText(s, "diff", d1.decision, d2.decision).stdout,
+    /ex\.match-both\.v1: not a candidate -> rank 1, priority 3 \(before: its component skills did not all have a correct latest answer\)/);
+  assert.match(demoText(s, "diff", d1.decision, d2.decision).stdout,
+    /ex\.income-headline\.v1: rank 1, priority 1 -> not a candidate \(already attempted as dec\.a\.1\.answer/);
+});

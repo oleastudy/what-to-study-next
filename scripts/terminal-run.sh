@@ -52,6 +52,7 @@ step "5. What changed between A's two decisions?" ./demo diff dec.a.1 dec.a.2
 expect "the winner moved" "Before: ex.income-headline.v1 \(priority 1"
 expect "to the two-case exercise" "After:  ex.match-both.v1 \(priority 3"
 expect "because of the new attempt" "So: the new choice rests on new evidence dec.a.1.answer"
+expect "and says why the old choice dropped out" "ex.income-headline.v1: rank 1, priority 1 -> not a candidate \\(already attempted as dec.a.1.answer"
 step "5. (continued) The original explanation still shows the evidence it had" ./demo why dec.a.1
 expect "the old decision still cites evt.a.2" "Answer: +evt.a.2"
 reject "and does not mention the later answer" "dec.a.1.answer"

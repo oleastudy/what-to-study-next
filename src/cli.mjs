@@ -279,6 +279,16 @@ function renderDecision(d, { indent = "" } = {}) {
   return lines.join("\n");
 }
 
+/** Why an exercise was not a candidate, from the why-not query's eligibility facts. */
+function notCandidateText(n) {
+  return n.history_item ? "it is an earlier assessment item, not a menu exercise"
+    : n.attempted?.length ? `already attempted as ${n.attempted.join(", ")}, and only exercises not yet attempted are eligible`
+    : !n.serves_goal ? "it does not serve this goal"
+    : n.minutes > n.budget ? `it takes ${n.minutes} min, over the ${n.budget} min budget`
+    : n.draws_on?.length ? "its component skills did not all have a correct latest answer"
+    : "it was not eligible";
+}
+
 function needText(n, minutes) {
   const head = `${n.skill} (latest answer ${n.attempt} was wrong): `;
   const over = n.over_budget ?? [];
@@ -359,7 +369,9 @@ const render = {
       lines.push("Ranking changes:");
       for (const m of r.moves) {
         const f = (x) => (x ? `rank ${x.rank}, priority ${x.tier}` : "not a candidate");
-        lines.push(`  ${m.exercise}: ${f(m.before)} -> ${f(m.after)}`);
+        const why = !m.after && m.why_not ? ` (${notCandidateText(m.why_not)})`
+          : !m.before && m.why_not_before ? ` (before: ${notCandidateText(m.why_not_before)})` : "";
+        lines.push(`  ${m.exercise}: ${f(m.before)} -> ${f(m.after)}${why}`);
       }
     }
     return lines.join("\n");
@@ -381,14 +393,7 @@ const render = {
       parts.push("", `Why ${w.winner.exercise} ranks above ${w.other.exercise}: ${w.comparison.text}.`);
     } else if (w.not_candidate) {
       const n = w.not_candidate;
-      const why = n.unknown ? "no such exercise"
-        : n.history_item ? "it is an earlier assessment item, not a menu exercise"
-        : n.attempted?.length ? `already attempted (${n.attempted.join(", ")}) before this decision`
-        : !n.serves_goal ? "it does not serve this goal"
-        : n.minutes > n.budget ? `it takes ${n.minutes} min, over the ${n.budget} min budget`
-        : n.draws_on?.length ? "its component skills did not all have a correct latest answer"
-        : "it was not eligible";
-      parts.push("", `${n.exercise} was not a candidate in this decision: ${why}.`);
+      parts.push("", `${n.exercise} was not a candidate in this decision: ${notCandidateText(n)}.`);
     }
     if (needLines.length) parts.push("", ...needLines);
     if (!w.full) {

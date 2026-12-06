@@ -186,7 +186,12 @@ export function diff(conn, oldId, newId) {
   const ranks = (w) => Object.fromEntries(w.candidates.map((c) => [c.exercise, { rank: c.rank, tier: c.tier, reason: c.reason }]));
   const ra = ranks(a), rb = ranks(b);
   const moves = [...new Set([...Object.keys(ra), ...Object.keys(rb)])].map((x) => ({ exercise: x, before: ra[x] ?? null, after: rb[x] ?? null }))
-    .filter((m) => JSON.stringify(m.before) !== JSON.stringify(m.after));
+    .filter((m) => JSON.stringify(m.before) !== JSON.stringify(m.after))
+    .map((m) => ({
+      ...m,
+      ...(m.after ? {} : { why_not: run(conn, "why-not", { decision: newId, exercise: m.exercise })[0] ?? null }),
+      ...(m.before ? {} : { why_not_before: run(conn, "why-not", { decision: oldId, exercise: m.exercise })[0] ?? null }),
+    }));
   const listed = (es) => es.map((e) => e.attempt).join(", ");
   let explanation;
   if (backwards) {
