@@ -8,7 +8,8 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { ROOT, open, run } from "./store.mjs";
 import { buildStore } from "./seed.mjs";
-import { decide, explain, REASONS, RULE, DISPLAYED } from "./decisions.mjs";
+import { decide, explain, practise, practisePrompt, diff, REASONS, RULE } from "./decisions.mjs";
+import { readSync } from "node:fs";
 
 export const FIXTURE = path.join(ROOT, "fixtures/census.rl");
 export const STORE = process.env.DEMO_STORE ? path.resolve(process.env.DEMO_STORE) : path.join(ROOT, "work/demo.rl");
@@ -26,6 +27,9 @@ function usage() {
                          plan for two learners side by side
   why DECISION [--alternative EXERCISE]
                          explain a recorded decision from the graph
+  practise DECISION [--option KEY] [--event ID]
+                         answer the chosen exercise; without --option, asks in the terminal
+  diff OLD NEW           what changed between two decisions, and which evidence changed it
   seed [--out FILE]      rebuild the shipped fixture (default fixtures/census.rl)
   inspect [--store F]    counts, source locators and the shared query names (read-only)
   verify-fixture         seed a fresh store and compare it with the shipped fixture
@@ -124,6 +128,27 @@ const commands = {
     return explain(conn, id, args.alternative === true ? undefined : args.alternative);
   },
 
+  practise(args) {
+    const [, id] = args._;
+    if (!id) throw new Error("practise needs a decision id, e.g. ./demo practise dec.a.1");
+    const { conn } = open(STORE);
+    let option = args.option;
+    if (option === undefined || option === true) {
+      const shown = practisePrompt(conn, id);
+      if (!process.stdin.isTTY) throw new Error("no terminal to ask in: pass --option KEY");
+      console.log(renderPrompt(shown));
+      option = readLine(`Your answer (${shown.options.map((o) => o.key).join("/")}): `);
+    }
+    return practise(conn, { decision: id, option, event: args.event === true ? undefined : args.event });
+  },
+
+  diff(args) {
+    const [, a, b] = args._;
+    if (!a || !b) throw new Error("diff needs two decision ids, e.g. ./demo diff dec.a.1 dec.a.2");
+    const { conn } = open(existsSync(STORE) ? STORE : FIXTURE, { readOnly: true });
+    return diff(conn, a, b);
+  },
+
   "verify-fixture"() {
     if (!existsSync(FIXTURE)) throw new Error(`missing ${rel(FIXTURE)}`);
     const fresh = path.join(ROOT, "work/verify-fresh.rl");
@@ -162,7 +187,25 @@ function optionalInt(v, flag) {
   return n;
 }
 
+function readLine(question) {
+  process.stdout.write(question);
+  const buf = Buffer.alloc(256);
+  let line = "";
+  for (;;) {
+    const n = readSync(0, buf, 0, buf.length, null);
+    if (n <= 0) break;
+    line += buf.toString("utf8", 0, n);
+    if (line.includes("\n")) break;
+  }
+  return line.split("\n")[0].trim();
+}
+
 // ------------------------------------------------------------ rendering
+function renderPrompt(p) {
+  return [`${p.name} · ${p.exercise} (${p.minutes} min) · from decision ${p.decision}`, p.task ? `Task: ${p.task}` : "", "",
+    p.prompt, "", ...p.options.map((o) => `  (${o.key}) ${o.text}`), ""].filter((l, i) => l !== "" || i > 1).join("\n");
+}
+
 const skillOf = (row) => row.evidence.map((e) => e.skill).join(" + ");
 const evidenceOf = (row) => {
   const used = row.evidence.filter((e) => e.attempt);
@@ -217,6 +260,32 @@ function renderCandidate(label, c) {
 
 const render = {
   plan: (d) => renderDecision(d),
+  practise: (r) =>
+    [
+      `${r.replayed ? "Already recorded" : "Recorded"} ${r.event} (event ${r.seq}) for ${r.learner}: ${r.exercise}, option ${r.option}, ${r.correct ? "correct" : "wrong"}.`,
+      `  ${r.rationale}`,
+      `Next: ./demo plan ${r.learner} --minutes ${r.prompt.budget}`,
+    ].join("\n"),
+  diff: (r) => {
+    const fmt = (w) => (w ? `${w.exercise} (priority ${w.tier}, ${w.reason})` : "nothing");
+    const lines = [
+      `${r.name}: ${r.old} (evidence up to event ${r.old_cutoff}, ${r.old_minutes} min) -> ${r.new} (evidence up to event ${r.new_cutoff}, ${r.new_minutes} min)`,
+      `Before: ${fmt(r.before)}`,
+      `After:  ${fmt(r.after)}`,
+      r.new_evidence.length ? "New evidence:" : "New evidence: none",
+      ...r.new_evidence.map((e) => `  ${e.attempt} (event ${e.seq}) answered ${e.exercise} with option ${e.option}: ${e.correct ? "correct" : "wrong"}` +
+        (e.used_by_new.length ? `; used by the new decision for ${e.used_by_new.map((u) => `rank ${u.rank} ${u.exercise}`).join(", ")}` : "")),
+      `So: ${r.explanation}.`,
+    ];
+    if (r.moves.length) {
+      lines.push("Ranking changes:");
+      for (const m of r.moves) {
+        const f = (x) => (x ? `rank ${x.rank}, priority ${x.tier}` : "not a candidate");
+        lines.push(`  ${m.exercise}: ${f(m.before)} -> ${f(m.after)}`);
+      }
+    }
+    return lines.join("\n");
+  },
   compare: (r) =>
     [
       `Same goal: ${r.same_goal ? "yes" : "NO"} · same menu and budget (${r.minutes} min) · same score: ${r.same_score ? "yes" : "NO"} · different next exercise: ${r.different_choice ? "yes" : "no"}`,
