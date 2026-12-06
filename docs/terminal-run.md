@@ -1,6 +1,6 @@
 # Terminal run from a fresh clone
 
-Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at b6a2613 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
+Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at b0d4386 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
 
 ```sh
 git clone https://github.com/oleastudy/what-to-study-next.git && cd what-to-study-next
@@ -12,7 +12,7 @@ This is the `scripts/terminal-run.sh` part of that output. Each `./demo` line is
 ```text
 ━━ 1. Start clean, then compare two learners with the same 2/3 score
 $ ./demo reset
-Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 2286115c6a1d…)
+Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 49b1b026dd51…)
 
 ━━ 1. (continued)
 $ ./demo compare A B --minutes 15
@@ -51,6 +51,7 @@ Chosen: ex.income-headline.v1 (10 min), the latest answer on this skill was wron
   Source:  "The red “NO” in the statistically different column tells us that they are not statistically different from each other."
            Using American Community Survey Estimates and Margins of Error, transcript PDF p10 (psg.income-not-different)
   Context: The sentences before it on this page name the pair: block group 1 ($37,284) and block group 5 ($76,850) median household incomes, tested and found not statistically different. (our summary, not a quotation)
+  Graph:   (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.2)-[:ANSWERED]->(item.income-claim.v1)-[:TARGETS]->(skill.withhold-claim)
 
 Alternative shown: ex.read-age.v1 (8 min), the latest answer on this skill was correct
   Skill:   Read an ACS estimate with its margin of error (skill.read-estimate)
@@ -72,7 +73,7 @@ $ ./demo why dec.a.1 --full
 Decision dec.a.1 for Learner A: 15 min, evidence up to event 3, rule priority-v1, recorded <time>
 
 Chosen: ex.income-headline.v1 (10 min), rank 1, priority 1: the latest answer on this skill was wrong
-  Task:      Further practice on the income case: choose a headline you can defend.
+  Task:      Back to the income case: choose a headline you can defend.
   Earlier answer: evt.a.2 (event 2) on item.income-claim.v1
     Prompt:  Your briefing compares median household income in two hypothetical block groups: block group 1 is $37,284 ± $20,922 and block group 5 is $76,850 ± $47,200. Which sentence, with its reason, can you defend?
     Chose (a): Block group 5 has the higher median income, because its estimate is more than twice block group 1's.
@@ -180,6 +181,7 @@ Chosen: ex.income-headline.v1 (10 min), the latest answer on this skill was wron
   Source:  "The red “NO” in the statistically different column tells us that they are not statistically different from each other."
            Using American Community Survey Estimates and Margins of Error, transcript PDF p10 (psg.income-not-different)
   Context: The sentences before it on this page name the pair: block group 1 ($37,284) and block group 5 ($76,850) median household incomes, tested and found not statistically different. (our summary, not a quotation)
+  Graph:   (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.2)-[:ANSWERED]->(item.income-claim.v1)-[:TARGETS]->(skill.withhold-claim)
 
 Alternative shown: ex.read-age.v1 (8 min), the latest answer on this skill was correct
   Skill:   Read an ACS estimate with its margin of error (skill.read-estimate)
@@ -272,6 +274,7 @@ Chosen: ex.read-age.v1 (8 min), the latest answer on this skill was correct
   Source:  "the margin of error provided by the Census Bureau are always in the same units as the respective estimates. For instance, a percent estimate will have a margin of error that's in percents, and a median income estimate will have a margin of error in dollars."
            Introduction to the American Community Survey, transcript PDF p6 (psg.intro-units)
   Context: Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars. (our summary, not a quotation)
+  Graph:   (dec.a.2)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.1)-[:ANSWERED]->(item.read-income.v1)-[:TARGETS]->(skill.read-estimate)
 
 Alternative shown: ex.age-sentence.v1 (10 min), the latest answer on this skill was correct
   Skill:   Recognise when a comparison can be defended (skill.defend-comparison)
