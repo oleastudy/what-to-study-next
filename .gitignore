@@ -1,0 +1,26 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Writable demo stores and scratch copies (the shipped fixture lives in fixtures/)
+work/
+*.rl.tmp
+scratch/
+
+# Local environment and editor files
+.env
+.env.*
+.DS_Store
+.vscode/
+.idea/
+
+# Local agent settings and notes
+.claude/
+CLAUDE.local.md
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
