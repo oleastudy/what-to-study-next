@@ -26,7 +26,7 @@ export function demo(store, ...args) {
   try {
     json = JSON.parse(r.stdout);
   } catch {}
-  return { status: r.status, json, stdout: r.stdout, stderr: r.stderr };
+  return { status: r.status, json, stdout: r.stdout, stderr: r.stderr, error: json?.error ?? r.stderr };
 }
 
 /** Run ./demo without --json (human output). */

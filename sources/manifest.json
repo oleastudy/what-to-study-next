@@ -136,6 +136,14 @@
       "supports": "Method point: the MOEs must be taken into account, by statistical testing, before concluding that two estimates differ."
     },
     {
+      "id": "psg.age-ny-state",
+      "document": "doc.acs-moe-2026.transcript",
+      "pdf_page": 10,
+      "slide": null,
+      "quote": "So suppose you wish to compare the median age of the total population in the U.S. to the median age of the total population of New York State.",
+      "supports": "The age example compares the United States with the total population of New York State."
+    },
+    {
       "id": "psg.age-values",
       "document": "doc.acs-moe-2026.transcript",
       "pdf_page": 10,
@@ -236,7 +244,8 @@
       "moe_passage": "psg.age-moes",
       "passages": [
         "psg.age-values",
-        "psg.age-moes"
+        "psg.age-moes",
+        "psg.age-ny-state"
       ]
     }
   ],
@@ -259,7 +268,8 @@
       "passages": [
         "psg.age-significant",
         "psg.age-values",
-        "psg.age-moes"
+        "psg.age-moes",
+        "psg.age-ny-state"
       ],
       "briefing": "New York State's median age is higher than the nation's.",
       "briefing_is_authored": true

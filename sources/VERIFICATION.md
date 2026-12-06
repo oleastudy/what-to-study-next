@@ -12,7 +12,7 @@ Page numbers are physical PDF page indexes (1-based). For the slide deck, the pr
 
 ## Passages
 
-`scripts/fetch-sources.sh` checks every passage. It extracts the stated PDF page with `pdftotext -layout`, normalises whitespace, and requires the **entire** quote to appear on that page. All 17 passages pass. The per-passage commands below were the first lookups used to find each passage. They match only the opening words of each quote.
+`scripts/fetch-sources.sh` checks every passage. It extracts the stated PDF page with `pdftotext -layout`, normalises whitespace, and requires the **entire** quote to appear on that page. All 18 passages pass. The per-passage commands below were the first lookups used to find each passage. They match only the opening words of each quote.
 
 - `psg.intro-units` (doc.acs-intro-2025.transcript, PDF page 6)
   - Command: `pdftotext -layout -f 6 -l 6 2025-08-20-intro-to-acs-transcript.pdf - | tr -s ' \n' ' ' | grep -c "the margin of error provided by the Cens"`

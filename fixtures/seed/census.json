@@ -34,7 +34,7 @@
         "psg.intro-confidence",
         "psg.moe-plusminus"
       ],
-      "prompt": "A table reports the median household income of block group 1 as $37,284 ± $20,922 (ACS, 90 percent margin of error). Which reading is correct?",
+      "prompt": "In the Bureau's hypothetical example, block group 1 has a median household income estimate of $37,284 ± $20,922, with the margin of error at 90 percent confidence as ACS publishes it. Which reading is correct?",
       "options": [
         {
           "key": "a",
@@ -235,7 +235,7 @@
         {
           "key": "b",
           "correct": true,
-          "text": "\"Income estimates for block groups 1 and 5 differ, but the difference is not statistically significant\", because the Bureau's test does not establish a difference.",
+          "text": "\"Block group 5's income estimate is higher than block group 1's, but the difference is not statistically significant\", because the Bureau's test does not establish a difference.",
           "rationale": "This reports the estimates without claiming more than the test supports.",
           "cites": [
             "psg.income-not-different",
@@ -266,7 +266,8 @@
       "cites": [
         "psg.age-values",
         "psg.age-moes",
-        "psg.age-significant"
+        "psg.age-significant",
+        "psg.age-ny-state"
       ],
       "task": "Further practice on the age case: decide whether a sentence can stay.",
       "prompt": "A colleague wants to cut this sentence from your briefing: \"New York State's median age is higher than the nation's.\" The figures are US 39.2 ± 0.1 and New York State 40.1 ± 0.2 years (2024 ACS 1-year). What do you tell them?",
@@ -352,7 +353,7 @@
           "key": "d",
           "correct": false,
           "text": "Keep sentence 1 and cut sentence 2, because the income gap is far larger than the age gap.",
-          "rationale": "The size of the gap does not decide it. The income margins of error are much larger than the age ones.",
+          "rationale": "The size of the gap does not decide it. Each comparison is tested against its own margins of error, and only the age test finds a difference.",
           "cites": [
             "psg.income-not-different",
             "psg.age-significant"

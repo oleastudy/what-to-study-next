@@ -42,9 +42,9 @@ CREATE (e)-[:OFFERS]->(:Option {id: o.id, key: o.key, text: o.text,
                                 correct: o.correct, rationale: o.rationale})
 ;
 UNWIND $options AS o
-UNWIND o.cites AS pid
-MATCH (opt:Option {id: o.id}), (p:Passage {id: pid})
-CREATE (opt)-[:CITES]->(p)
+UNWIND range(0, size(o.cites) - 1) AS i
+MATCH (opt:Option {id: o.id}), (p:Passage {id: o.cites[i]})
+CREATE (opt)-[:CITES {ord: i}]->(p)
 ;
 UNWIND $learners AS l
 MATCH (g:Goal {id: l.goal})

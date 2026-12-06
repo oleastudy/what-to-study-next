@@ -15,18 +15,18 @@ test("a correct answer moves A to the two-case exercise; diff names the new atte
 
   const ans = demo(s, "practise", a1.decision, "--option", "b");
   assert.equal(ans.status, 0, ans.stderr);
-  assert.deepEqual([ans.json.event, ans.json.seq, ans.json.correct, ans.json.exercise], ["evt.a.4", 4, true, "ex.income-headline.v1"]);
+  assert.deepEqual([ans.json.event, ans.json.seq, ans.json.correct, ans.json.exercise], ["dec.a.1.answer", 4, true, "ex.income-headline.v1"]);
 
   const a2 = demo(s, "plan", "A", "--minutes", "15").json;
   assert.equal(winner(a2), "ex.match-both.v1");
   assert.equal(a2.rows[0].tier, 3);
-  assert.deepEqual(a2.rows[0].evidence.map((e) => e.attempt).sort(), ["evt.a.3", "evt.a.4"]);
+  assert.deepEqual(a2.rows[0].evidence.map((e) => e.attempt).sort(), ["dec.a.1.answer", "evt.a.3"]);
 
   const d = demo(s, "diff", a1.decision, a2.decision).json;
   assert.equal(d.changed, true);
   assert.deepEqual([d.before.exercise, d.before.tier, d.after.exercise, d.after.tier], ["ex.income-headline.v1", 1, "ex.match-both.v1", 3]);
-  assert.deepEqual(d.new_evidence.map((e) => e.attempt), ["evt.a.4"]);
-  assert.deepEqual(d.decisive, ["evt.a.4"]);
+  assert.deepEqual(d.new_evidence.map((e) => e.attempt), ["dec.a.1.answer"]);
+  assert.deepEqual(d.decisive, ["dec.a.1.answer"]);
 
   const b2 = demo(s, "plan", "B", "--minutes", "15").json;
   assert.deepEqual(strip(b2.rows), strip(b1.rows));
@@ -44,11 +44,11 @@ test("a wrong answer keeps the need visible with no fresh exercise and a labelle
   const a2 = demo(s, "plan", "A", "--minutes", "15").json;
   assert.ok(!ids(a2).includes("ex.match-both.v1"));
   const need = a2.needs.find((n) => n.skill === "skill.withhold-claim");
-  assert.deepEqual([need.attempt, need.fresh, need.revisit], ["evt.a.4", [], ["ex.income-headline.v1"]]);
+  assert.deepEqual([need.attempt, need.fresh, need.revisit], ["dec.a.1.answer", [], ["ex.income-headline.v1"]]);
   const text = demoText(s, "plan", "A", "--minutes", "15").stdout;
   assert.match(text, /no fresh exercise for this need; revisit available: ex\.income-headline\.v1/);
   const d = demo(s, "diff", a1.decision, a2.decision).json;
-  assert.deepEqual(d.new_evidence.map((e) => [e.attempt, e.correct]), [["evt.a.4", false]]);
+  assert.deepEqual(d.new_evidence.map((e) => [e.attempt, e.correct]), [["dec.a.1.answer", false]]);
 });
 
 test("replaying an event id with the same payload returns the same event; a conflicting payload fails cleanly", () => {
@@ -62,7 +62,7 @@ test("replaying an event id with the same payload returns the same event; a conf
   assert.deepEqual([again.json.event, again.json.seq], [first.event, first.seq]);
   const clash = demo(s, "practise", a1.decision, "--option", "c", "--event", "evt.client.1");
   assert.notEqual(clash.status, 0);
-  assert.match(clash.stderr, /already recorded with a different payload/);
+  assert.match(clash.error, /already recorded with a different payload/);
   assert.deepEqual(attempts(s), before);
 });
 
@@ -72,7 +72,7 @@ test("an invalid option leaves the attempt history untouched", () => {
   const before = attempts(s);
   const bad = demo(s, "practise", a1.decision, "--option", "z");
   assert.notEqual(bad.status, 0);
-  assert.match(bad.stderr, /not offered/);
+  assert.match(bad.error, /not offered/);
   assert.deepEqual(attempts(s), before);
   const missing = demo(s, "practise", "dec.nope.9", "--option", "a");
   assert.notEqual(missing.status, 0);
@@ -94,7 +94,7 @@ test("practise without --option and without a terminal asks for --option instead
   const a1 = demo(s, "plan", "A", "--minutes", "15").json;
   const r = demo(s, "practise", a1.decision);
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /pass --option/);
+  assert.match(r.error, /pass --option/);
 });
 
 test("every command can emit JSON", () => {

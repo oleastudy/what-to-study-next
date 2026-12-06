@@ -77,7 +77,7 @@ test("cold start: a learner with no history gets an in-budget starter with an ex
   assert.equal(d.rows[0].reason, "untested");
   assert.ok(d.rows.every((r) => r.evidence.every((e) => e.attempt === null)));
   assert.ok(!ids(d).includes("ex.match-both.v1"), "the two-case exercise needs evidence first");
-  assert.match(demoText(s, "why", d.decision).stdout, /Earlier answer: none on this skill/);
+  assert.match(demoText(s, "why", d.decision).stdout, /Answer: +none yet on this skill/);
 });
 
 test("why: the decisive answer, the judgment it tested and the teaching, for winner and alternative", () => {

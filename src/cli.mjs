@@ -2,7 +2,7 @@
 //
 // Every command opens the store, runs named Cypher from queries/, and exits.
 // Add --json to any command for machine-readable output.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -40,7 +40,7 @@ function usage() {
 Set DEMO_STORE to use a different writable store.`;
 }
 
-const BOOLEAN_FLAGS = new Set(["json", "write", "help"]);
+const BOOLEAN_FLAGS = new Set(["json", "write", "help", "full"]);
 
 function parse(argv) {
   const args = { _: [] };
@@ -109,14 +109,14 @@ const commands = {
   plan(args) {
     const [, ref] = args._;
     if (!ref) throw new Error("plan needs a learner, e.g. ./demo plan A --minutes 15");
-    const { conn } = open(STORE);
+    const { conn } = openWritable(STORE);
     return decide(conn, { ref, minutes: minutesArg(args), cutoff: optionalInt(args.cutoff, "--cutoff") });
   },
 
   compare(args) {
     const [, a, b] = args._;
     if (!a || !b) throw new Error("compare needs two learners, e.g. ./demo compare A B --minutes 15");
-    const { conn } = open(STORE);
+    const { conn } = openWritable(STORE);
     const minutes = minutesArg(args);
     const left = decide(conn, { ref: a, minutes });
     const right = decide(conn, { ref: b, minutes });
@@ -133,13 +133,13 @@ const commands = {
     const [, id] = args._;
     if (!id) throw new Error("why needs a decision id, e.g. ./demo why dec.a.1");
     const { conn } = open(existsSync(STORE) ? STORE : FIXTURE, { readOnly: true });
-    return explain(conn, id, args.alternative === true ? undefined : args.alternative);
+    return { ...explain(conn, id, args.alternative === true ? undefined : args.alternative), full: !!args.full };
   },
 
   practise(args) {
     const [, id] = args._;
     if (!id) throw new Error("practise needs a decision id, e.g. ./demo practise dec.a.1");
-    const { conn } = open(STORE);
+    const { conn } = openWritable(STORE);
     let option = args.option;
     if (option === undefined || option === true) {
       const shown = practisePrompt(conn, id);
@@ -162,14 +162,13 @@ const commands = {
     if (!text) throw new Error('query needs a statement, e.g. ./demo query "MATCH (l:Learner) RETURN l.id"');
     if (args.write && !args.store) throw new Error("--write needs an explicit --store (use a scratch copy, never the shipped fixture)");
     const file = path.resolve(args.store ?? (existsSync(STORE) ? STORE : FIXTURE));
-    if (args.write && path.resolve(file) === FIXTURE) throw new Error("refusing to write to the shipped fixture");
     const statement = text.endsWith(".cypher") ? readFileSync(path.resolve(text), "utf8") : text;
     const params = Object.fromEntries([].concat(args.param ?? []).map((kv) => {
       const i = kv.indexOf("=");
       const v = kv.slice(i + 1);
       return [kv.slice(0, i), /^-?\d+$/.test(v) ? Number(v) : v];
     }));
-    const { db, conn } = open(file, { readOnly: !args.write });
+    const { db, conn } = args.write ? openWritable(file) : open(file, { readOnly: true });
     const result = conn.query(statement, params);
     const out = { store: rel(file), columns: result.columns, rows: plain(result.rows), stats: plain(result.stats) };
     if (args.write) db.checkpoint();
@@ -209,9 +208,15 @@ function minutesArg(args) {
 }
 function optionalInt(v, flag) {
   if (v === undefined) return undefined;
-  const n = Number(v);
-  if (!Number.isInteger(n) || n < 0) throw new Error(`${flag} must be a whole number`);
-  return n;
+  if (typeof v !== "string" || !/^\d+$/.test(v)) throw new Error(`${flag} needs a whole number, e.g. ${flag} 15`);
+  return Number(v);
+}
+
+/** Open the writable demo store; never the shipped fixture, whatever path or link names it. */
+function openWritable(file) {
+  const real = (f) => (existsSync(f) ? realpathSync(f) : path.resolve(f));
+  if (real(file) === real(FIXTURE)) throw new Error("refusing to write to the shipped fixture; run ./demo reset and use work/demo.rl");
+  return open(file);
 }
 
 function readLine(question) {
@@ -258,12 +263,40 @@ function renderDecision(d, { indent = "" } = {}) {
       lines.push(`${indent}  evidence   ${evidenceOf(alt)}`);
     }
   }
-  for (const n of d.needs.filter((n) => n.fresh.length === 0)) {
-    const revisit = n.revisit.length ? `; revisit available: ${n.revisit.join(", ")}` : "";
-    lines.push(`${indent}Open need:   ${n.skill} (latest answer ${n.attempt} was wrong): no fresh exercise for this need${revisit}`);
-  }
+  for (const n of d.needs.filter((n) => n.fresh.length === 0)) lines.push(`${indent}Open need:   ${needText(n, d.minutes)}`);
   lines.push(`${indent}Explain:     ./demo why ${d.decision}`);
   return lines.join("\n");
+}
+
+function needText(n, minutes) {
+  const head = `${n.skill} (latest answer ${n.attempt} was wrong): `;
+  const over = n.over_budget ?? [];
+  const body = over.length
+    ? `nothing fresh within ${minutes} minutes; ${over.join(", ")} does not fit the budget`
+    : "no fresh exercise for this need";
+  return head + body + (n.revisit.length ? `; revisit available: ${n.revisit.join(", ")}` : "");
+}
+
+/** The passage behind an answer: the first source its option cites (falls back to the exercise's). */
+function sourceFor(c, e) {
+  return (e && e.option_cites?.[0]) || c.cites[0] || null;
+}
+
+function compactCandidate(label, c) {
+  const out = [`${label}: ${c.exercise} (${c.minutes} min), ${REASONS[c.reason]}`];
+  out.push(`  Skill:   ${c.skills.map((s) => `${s.title} (${s.id})`).join("; ")}`);
+  const answers = c.evidence.length ? c.evidence : [null];
+  for (const e of answers) {
+    out.push(e ? `  Answer:  ${e.attempt}, event ${e.seq}, on ${e.item}: chose (${e.option}), ${e.correct ? "correct" : "wrong"}`
+      : "  Answer:  none yet on this skill, so there is no evidence to build on");
+    const p = sourceFor(c, e);
+    if (p) {
+      out.push(`  Source:  "${p.quote}"`);
+      out.push(`           ${p.supports}`);
+      out.push(`           ${p.lesson}, ${p.doc_type} PDF p${p.pdf_page} (${p.passage})`);
+    }
+  }
+  return out.join("\n");
 }
 
 function renderCandidate(label, c) {
@@ -301,7 +334,7 @@ const render = {
       `Next: ./demo plan ${r.learner} --minutes ${r.prompt.budget}`,
     ].join("\n"),
   diff: (r) => {
-    const fmt = (w) => (w ? `${w.exercise} (priority ${w.tier}, ${w.reason})` : "nothing");
+    const fmt = (w) => (w ? `${w.exercise} (priority ${w.tier}: ${REASONS[w.reason]})` : "nothing");
     const lines = [
       `${r.name}: ${r.old} (evidence up to event ${r.old_cutoff}, ${r.old_minutes} min) -> ${r.new} (evidence up to event ${r.new_cutoff}, ${r.new_minutes} min)`,
       `Before: ${fmt(r.before)}`,
@@ -328,10 +361,12 @@ const render = {
     ].join("\n"),
   why: (w) => {
     const head = `Decision ${w.decision} for ${w.name}: ${w.minutes} min, evidence up to event ${w.cutoff}, rule ${w.rule_version}, recorded ${w.at}`;
-    if (!w.winner) return `${head}\nNo exercise fitted; nothing was chosen.`;
-    const parts = [head, "", renderCandidate("Chosen", w.winner)];
+    const needLines = (w.needs ?? []).filter((n) => n.fresh.length === 0).map((n) => `Open need: ${needText(n, w.minutes)}.`);
+    if (!w.winner) return [head, "No exercise fitted; nothing was chosen.", ...needLines].join("\n");
+    const show = w.full ? renderCandidate : compactCandidate;
+    const parts = [head, "", show("Chosen", w.winner)];
     if (w.other) {
-      parts.push("", renderCandidate(w.other.displayed ? "Alternative shown" : "Compared with", w.other));
+      parts.push("", show(w.other.displayed ? "Alternative shown" : "Compared with", w.other));
       parts.push("", `Why ${w.winner.exercise} ranks above ${w.other.exercise}: ${w.comparison.text}.`);
     } else if (w.not_candidate) {
       const n = w.not_candidate;
@@ -344,8 +379,11 @@ const render = {
         : "it was not eligible";
       parts.push("", `${n.exercise} was not a candidate in this decision: ${why}.`);
     }
-    const open = (w.needs ?? []).filter((n) => n.fresh.length === 0);
-    for (const n of open) parts.push(`Open need: ${n.skill} (latest answer ${n.attempt} was wrong): no fresh exercise for this need.`);
+    if (needLines.length) parts.push("", ...needLines);
+    if (!w.full) {
+      parts.push("", `More: ./demo why ${w.decision}${w.other && !w.other.displayed ? ` --alternative ${w.other.exercise}` : ""} --full   (prompts, rationales, all sources, the rule, the graph path)`);
+      return parts.join("\n");
+    }
     parts.push("", "Rule (lower priority number wins):", ...RULE.map((r) => `  ${r}`));
     const w1 = w.winner;
     const path1 = w1.evidence.length
@@ -382,7 +420,10 @@ export function main(argv) {
     console.log(args.json ? JSON.stringify(result, null, 2) : render[name](result));
     return process.exitCode ?? 0;
   } catch (e) {
-    console.error(`demo ${name}: ${e.message}`);
+    const busy = e.stage === "internal" || /internal error/i.test(e.message);
+    const message = busy ? "the store is in use by another ./demo process (or could not be opened); try again" : e.message;
+    if (args.json) console.log(JSON.stringify({ error: message, command: name }, null, 2));
+    else console.error(`demo ${name}: ${message}`);
     return 1;
   }
 }

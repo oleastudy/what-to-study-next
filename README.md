@@ -7,9 +7,9 @@ This is a small, standalone example built on the embedded [Relate](https://relat
 - **Median household income** in two hypothetical block groups. In the Bureau's worked test, the larger estimate does not establish a difference.
 - **Median age** in the US and New York State. Here the Bureau's worked comparison finds a statistically significant difference.
 
-Every figure and finding is quoted verbatim from the published webinar materials, with its PDF page. See `sources/manifest.json` and `sources/VERIFICATION.md`.
+Every figure and Bureau finding used here rests on a verbatim, page-cited quotation from the published webinar materials. See `sources/manifest.json` and `sources/VERIFICATION.md`. The confidence intervals in the exercises were calculated for this example.
 
-Two synthetic learners each answered three earlier questions and scored 2/3. Learner A claimed a difference the margins of error could not support. Learner B held back a comparison the evidence did support. One Cypher query, run over the same menu of exercises, recommends a different next exercise for each. It shows the earlier answer, the judgment that answer tested, and the Census teaching behind the choice. After a new answer is recorded, the query runs again in a new process and names the attempt that changed the recommendation.
+Two synthetic learners each answered three earlier questions and scored 2/3. Learner A claimed a difference the margins of error could not support. Learner B held back a comparison the evidence did support. One Cypher query, run over the same menu of exercises, recommends a different next exercise for each. It shows the earlier answer that decided the choice, the judgment that answer tested, and the Census passage it rests on. After a new answer is recorded, the query runs again in a new process and names the attempt that changed the recommendation.
 
 ## Try it
 
@@ -19,7 +19,7 @@ Tested with Node 22.23.3 and `@relate/relate` 1.5.0 on linux-arm64.
 npm ci
 ./demo reset                              # fresh writable copy of the graph in work/demo.rl
 ./demo compare A B --minutes 15           # same goal, menu, budget and score; different next exercise
-./demo why dec.a.1 --alternative read     # A's earlier answer, the judgment it tested, the lesson, and why not the reading task
+./demo why dec.a.1 --alternative read     # A's earlier answer, the judgment it tested, the source, and why not the reading task (--full for more)
 ./demo practise dec.a.1                   # answer A's exercise yourself (or add --option b)
 ./demo plan A --minutes 15                # a new process reads the new answer from the file
 ./demo plan B --minutes 15                # B's recommendation depends only on B's work
@@ -37,12 +37,14 @@ Inside the query, lower priority wins:
 
 1. A goal skill whose latest answer was wrong.
 2. A goal skill with no answer yet.
-3. The two-case exercise, once both of its component skills have a correct latest answer.
-4. Further practice on a skill already answered correctly.
+3. The two-case exercise, once both of its skills have a correct latest answer.
+4. Further practice on a skill whose latest answer was correct.
 
-Ties go by authored order, then id. Only exercises that fit the time budget, and that the learner has not attempted, are eligible. If a learner's need has no fresh exercise left, the need is reported, not dropped. Each decision is stored in the graph as a `Recommendation` node. It holds every ranked `Candidate` row, linked to the attempts and source passages behind it, so `why` and `diff` read stored records and never re-rank.
+Ties go by authored order, then id. Only exercises that fit the time budget, and that the learner has not attempted, are eligible. If a need has no fresh exercise left, or only exercises over the budget, the need is still reported. Source passages explain the choice; they play no part in ranking. Each decision is stored in the graph as a `Recommendation` node. It holds every ranked `Candidate` row, linked to the attempts and source passages behind it, so `why` and `diff` read stored records and never re-rank. Each decision accepts one answer (`practise`). After that, or once newer evidence exists, run `plan` again.
 
-`fixtures/census.rl` is a native Relate store. The inputs that build it are public: `fixtures/seed/census.json` (the authored exercises and learners) and `sources/manifest.json` (the attributed Census passages). The demo never writes to the fixture. `./demo reset` makes a copy, and that copy is what gets changed. `./demo verify-fixture` rebuilds the store from the inputs and compares it with the shipped file by logical id.
+`fixtures/census.rl` is a native Relate store. The inputs that build it are public: `fixtures/seed/census.json` (the authored exercises and learners) and `sources/manifest.json` (the attributed Census passages). The demo commands refuse to write to the fixture. They work on the copy that `./demo reset` makes, and only `./demo seed` rebuilds the fixture itself. `./demo verify-fixture` rebuilds the store from the inputs and compares it with the shipped file by logical id.
+
+Exercise versions, options and passages are treated as immutable, and a changed exercise gets a new version id. This is a convention of the seed, not something the store enforces. The answer, skill, rank and order behind each decision are stored on the decision itself.
 
 ### Reading the store without Node
 

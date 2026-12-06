@@ -12,6 +12,7 @@ UNWIND $rows AS row
 MATCH (x:ExerciseVersion {id: row.exercise})
 CREATE (r)-[:HAS_CANDIDATE]->(:Candidate {id: $id + '/' + toString(row.rank), rank: row.rank,
                                          tier: row.tier, reason: row.reason,
+                                         ord: row.ord, minutes: row.minutes,
                                          displayed: row.rank <= 2})-[:OF]->(x)
 ;
 MATCH (r:Recommendation {id: $id})
@@ -24,7 +25,7 @@ MATCH (r:Recommendation {id: $id})
 UNWIND $rows AS row
 UNWIND [e IN row.evidence WHERE e.attempt IS NOT NULL] AS e
 MATCH (r)-[:HAS_CANDIDATE]->(c:Candidate {rank: row.rank}), (a:Attempt {id: e.attempt})
-CREATE (c)-[:USED]->(a)
+CREATE (c)-[:USED {skill: e.skill}]->(a)
 ;
 MATCH (r:Recommendation {id: $id})-[:HAS_CANDIDATE]->(c:Candidate)-[:OF]->(x:ExerciseVersion)-[:SUPPORTED_BY]->(p:Passage)
 CREATE (c)-[:CITES]->(p)
@@ -46,6 +47,7 @@ CREATE (r)-[:CITES]->(p)
 MATCH (r:Recommendation {id: $id})
 UNWIND $needs AS n
 MATCH (s:Skill {id: n.skill}), (a:Attempt {id: n.attempt})
-CREATE (r)-[:HAS_NEED]->(need:Need {id: $id + '/need/' + n.skill, fresh: n.fresh, revisit: n.revisit}),
+CREATE (r)-[:HAS_NEED]->(need:Need {id: $id + '/need/' + n.skill, fresh: n.fresh, revisit: n.revisit,
+                                     over_budget: n.over_budget}),
        (need)-[:ABOUT]->(s),
        (need)-[:USED]->(a)

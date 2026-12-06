@@ -9,25 +9,31 @@ RETURN r.id AS decision, l.id AS learner, l.name AS name, g.id AS goal, g.title 
          MATCH (r)-[:HAS_CANDIDATE]->(c:Candidate)-[:OF]->(x:ExerciseVersion)
          RETURN {
            rank: c.rank, tier: c.tier, reason: c.reason, displayed: c.displayed,
-           exercise: x.id, task: x.task, minutes: x.minutes, ord: x.ord, case: x.case,
+           exercise: x.id, task: x.task, minutes: c.minutes, ord: c.ord, case: x.case, scope: x.scope,
            skills: COLLECT { MATCH (c)-[:ABOUT]->(s:Skill) RETURN {id: s.id, title: s.title} },
            evidence: COLLECT {
-             MATCH (c)-[:USED]->(a:Attempt)-[:ANSWERED]->(item:ExerciseVersion),
+             MATCH (c)-[u:USED]->(a:Attempt)-[:ANSWERED]->(item:ExerciseVersion),
                    (a)-[:SELECTED]->(o:Option)
              RETURN {attempt: a.id, seq: a.seq, correct: a.correct, item: item.id,
                      prompt: item.prompt, option: o.key, option_text: o.text,
                      rationale: o.rationale,
-                     skill: COLLECT { MATCH (item)-[:TARGETS]->(s:Skill) RETURN s.id }[0],
-                     option_cites: COLLECT { MATCH (o)-[:CITES]->(p:Passage) RETURN p.id }}
+                     skill: u.skill,
+                     option_cites: COLLECT {
+                       MATCH (o)-[k:CITES]->(p:Passage)-[:BELONGS_TO]->(les:Lesson)
+                       RETURN {passage: p.id, lesson: les.title, doc_type: p.doc_type, pdf_page: p.pdf_page,
+                               locator: p.locator, quote: p.quote, supports: p.supports}
+                       ORDER BY k.ord }}
+             ORDER BY a.seq
            },
            cites: COLLECT {
              MATCH (c)-[:CITES]->(p:Passage)-[:BELONGS_TO]->(les:Lesson)
              RETURN {passage: p.id, lesson: les.title, doc_type: p.doc_type, pdf_page: p.pdf_page,
-                     locator: p.locator, quote: p.quote}
+                     locator: p.locator, quote: p.quote, supports: p.supports}
            }
          }
        } AS candidates,
        COLLECT {
          MATCH (r)-[:HAS_NEED]->(n:Need)-[:ABOUT]->(s:Skill), (n)-[:USED]->(a:Attempt)
-         RETURN {skill: s.id, title: s.title, attempt: a.id, seq: a.seq, fresh: n.fresh, revisit: n.revisit}
+         RETURN {skill: s.id, title: s.title, attempt: a.id, seq: a.seq, fresh: n.fresh, revisit: n.revisit,
+                 over_budget: n.over_budget}
        } AS needs
