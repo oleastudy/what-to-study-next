@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { ROOT, open, run } from "./store.mjs";
 import { buildStore } from "./seed.mjs";
+import { decide, explain, REASONS, RULE, DISPLAYED } from "./decisions.mjs";
 
 export const FIXTURE = path.join(ROOT, "fixtures/census.rl");
 export const STORE = process.env.DEMO_STORE ? path.resolve(process.env.DEMO_STORE) : path.join(ROOT, "work/demo.rl");
@@ -18,8 +19,14 @@ const rel = (file) => path.relative(process.cwd(), file) || file;
 function usage() {
   return `usage: ./demo <command> [options] [--json]
 
-  seed [--out FILE]      rebuild the shipped fixture (default fixtures/census.rl)
   reset                  copy the fixture to a fresh writable store (${rel(STORE)})
+  plan LEARNER --minutes N [--cutoff SEQ]
+                         choose the next exercise and record the decision
+  compare A B --minutes N
+                         plan for two learners side by side
+  why DECISION [--alternative EXERCISE]
+                         explain a recorded decision from the graph
+  seed [--out FILE]      rebuild the shipped fixture (default fixtures/census.rl)
   inspect [--store F]    counts, source locators and the shared query names (read-only)
   verify-fixture         seed a fresh store and compare it with the shipped fixture
 
@@ -87,6 +94,36 @@ const commands = {
     };
   },
 
+  plan(args) {
+    const [, ref] = args._;
+    if (!ref) throw new Error("plan needs a learner, e.g. ./demo plan A --minutes 15");
+    const { conn } = open(STORE);
+    return decide(conn, { ref, minutes: minutesArg(args), cutoff: optionalInt(args.cutoff, "--cutoff") });
+  },
+
+  compare(args) {
+    const [, a, b] = args._;
+    if (!a || !b) throw new Error("compare needs two learners, e.g. ./demo compare A B --minutes 15");
+    const { conn } = open(STORE);
+    const minutes = minutesArg(args);
+    const left = decide(conn, { ref: a, minutes });
+    const right = decide(conn, { ref: b, minutes });
+    return {
+      minutes,
+      same_goal: left.goal === right.goal,
+      same_score: left.score.correct === right.score.correct && left.score.attempted === right.score.attempted,
+      different_choice: left.rows[0]?.exercise !== right.rows[0]?.exercise,
+      decisions: [left, right],
+    };
+  },
+
+  why(args) {
+    const [, id] = args._;
+    if (!id) throw new Error("why needs a decision id, e.g. ./demo why dec.a.1");
+    const { conn } = open(existsSync(STORE) ? STORE : FIXTURE, { readOnly: true });
+    return explain(conn, id, args.alternative === true ? undefined : args.alternative);
+  },
+
   "verify-fixture"() {
     if (!existsSync(FIXTURE)) throw new Error(`missing ${rel(FIXTURE)}`);
     const fresh = path.join(ROOT, "work/verify-fresh.rl");
@@ -113,8 +150,107 @@ const commands = {
   },
 };
 
+function minutesArg(args) {
+  const m = optionalInt(args.minutes, "--minutes");
+  if (m === undefined) throw new Error("--minutes is required");
+  return m;
+}
+function optionalInt(v, flag) {
+  if (v === undefined) return undefined;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${flag} must be a whole number`);
+  return n;
+}
+
 // ------------------------------------------------------------ rendering
+const skillOf = (row) => row.evidence.map((e) => e.skill).join(" + ");
+const evidenceOf = (row) => {
+  const used = row.evidence.filter((e) => e.attempt);
+  if (!used.length) return "no earlier answer on this skill, so this is a starting point";
+  return used.map((e) => `${e.attempt} on ${e.item} (${e.correct ? "correct" : "wrong"})`).join(", ");
+};
+
+function renderDecision(d, { indent = "" } = {}) {
+  const [win, alt] = d.rows;
+  const lines = [
+    `${indent}${d.name} · decision ${d.decision} · ${d.minutes} min · evidence up to event ${d.cutoff}`,
+    `${indent}Score so far: ${d.score.correct}/${d.score.attempted} (the score plays no part in the choice)`,
+  ];
+  if (!win) {
+    lines.push(`${indent}No exercise fits: nothing on the menu is unattempted, serves the goal and fits ${d.minutes} minutes.`);
+  } else {
+    lines.push(`${indent}Next:        ${win.exercise} (${win.minutes} min)`);
+    lines.push(`${indent}  because    ${REASONS[win.reason]} [${skillOf(win)}]`);
+    lines.push(`${indent}  evidence   ${evidenceOf(win)}`);
+    if (alt) {
+      lines.push(`${indent}Alternative: ${alt.exercise} (${alt.minutes} min)`);
+      lines.push(`${indent}  because    ${REASONS[alt.reason]} [${skillOf(alt)}]`);
+      lines.push(`${indent}  evidence   ${evidenceOf(alt)}`);
+    }
+  }
+  for (const n of d.needs.filter((n) => n.fresh.length === 0)) {
+    const revisit = n.revisit.length ? `; revisit available: ${n.revisit.join(", ")}` : "";
+    lines.push(`${indent}Open need:   ${n.skill} (latest answer ${n.attempt} was wrong): no fresh exercise for this need${revisit}`);
+  }
+  lines.push(`${indent}Explain:     ./demo why ${d.decision}`);
+  return lines.join("\n");
+}
+
+function renderCandidate(label, c) {
+  const out = [`${label}: ${c.exercise} (${c.minutes} min), rank ${c.rank}, priority ${c.tier}: ${REASONS[c.reason]}`];
+  if (c.task) out.push(`  Task:      ${c.task}`);
+  if (!c.evidence.length) out.push("  Earlier answer: none on this skill (no evidence yet)");
+  for (const e of c.evidence) {
+    out.push(`  Earlier answer: ${e.attempt} (event ${e.seq}) on ${e.item}`);
+    out.push(`    Prompt:  ${e.prompt}`);
+    out.push(`    Chose (${e.option}): ${e.option_text}`);
+    out.push(`    Key:     ${e.correct ? "correct" : "wrong"}. ${e.rationale}`);
+  }
+  out.push(`  Judgment tested: ${c.skills.map((s) => `${s.id} (${s.title})`).join("; ")}`);
+  for (const p of c.cites) {
+    out.push(`  Teaching: ${p.passage}, ${p.lesson}, ${p.doc_type} PDF p${p.pdf_page}`);
+    out.push(`    "${p.quote}"`);
+    out.push(`    ${p.locator}`);
+  }
+  return out.join("\n");
+}
+
 const render = {
+  plan: (d) => renderDecision(d),
+  compare: (r) =>
+    [
+      `Same goal: ${r.same_goal ? "yes" : "NO"} · same menu and budget (${r.minutes} min) · same score: ${r.same_score ? "yes" : "NO"} · different next exercise: ${r.different_choice ? "yes" : "no"}`,
+      "",
+      ...r.decisions.map((d) => renderDecision(d, { indent: "  " }) + "\n"),
+    ].join("\n"),
+  why: (w) => {
+    const head = `Decision ${w.decision} for ${w.name}: ${w.minutes} min, evidence up to event ${w.cutoff}, rule ${w.rule_version}, recorded ${w.at}`;
+    if (!w.winner) return `${head}\nNo exercise fitted; nothing was chosen.`;
+    const parts = [head, "", renderCandidate("Chosen", w.winner)];
+    if (w.other) {
+      parts.push("", renderCandidate(w.other.displayed ? "Alternative shown" : "Compared with", w.other));
+      parts.push("", `Why ${w.winner.exercise} ranks above ${w.other.exercise}: ${w.comparison.text}.`);
+    } else if (w.not_candidate) {
+      const n = w.not_candidate;
+      const why = n.unknown ? "no such exercise"
+        : n.history_item ? "it is an earlier assessment item, not a menu exercise"
+        : n.attempted?.length ? `already attempted (${n.attempted.join(", ")}) before this decision`
+        : !n.serves_goal ? "it does not serve this goal"
+        : n.minutes > n.budget ? `it takes ${n.minutes} min, over the ${n.budget} min budget`
+        : n.draws_on?.length ? "its component skills did not all have a correct latest answer"
+        : "it was not eligible";
+      parts.push("", `${n.exercise} was not a candidate in this decision: ${why}.`);
+    }
+    const open = (w.needs ?? []).filter((n) => n.fresh.length === 0);
+    for (const n of open) parts.push(`Open need: ${n.skill} (latest answer ${n.attempt} was wrong): no fresh exercise for this need.`);
+    parts.push("", "Rule (lower priority number wins):", ...RULE.map((r) => `  ${r}`));
+    const w1 = w.winner;
+    const path1 = w1.evidence.length
+      ? w1.evidence.map((e) => `(${w.decision})-[:HAS_CANDIDATE]->(rank ${w1.rank})-[:USED]->(${e.attempt})-[:ANSWERED]->(${e.item})-[:TARGETS]->(${e.skill})<-[:REQUIRES]-(${w.goal})`)
+      : [`(${w.decision})-[:HAS_CANDIDATE]->(rank ${w1.rank})-[:OF]->(${w1.exercise}); no attempt used`];
+    parts.push("", "Result path:", ...path1.map((p) => `  ${p}`), `  (${w.decision})-[:HAS_CANDIDATE]->(rank ${w1.rank})-[:CITES]->(${w1.cites.map((c) => c.passage).join(", ")})`);
+    return parts.join("\n");
+  },
   seed: (r) => `Seeded ${r.store}: ${r.nodes_created} nodes, ${r.relationships_created} relationships\nsha256 ${r.sha256}`,
   reset: (r) => `Fresh writable store ${r.store} (copied from ${r.from}; fixture unchanged, sha256 ${r.fixture_sha256.slice(0, 12)}…)`,
   inspect: (r) =>

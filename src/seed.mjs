@@ -7,7 +7,7 @@ export const SEED_FILE = path.join(ROOT, "fixtures/seed/census.json");
 export const MANIFEST_FILE = path.join(ROOT, "sources/manifest.json");
 
 const LABELS = ["Goal", "Skill", "Lesson", "Passage", "ExerciseVersion", "Option", "Learner",
-  "Attempt", "Fact", "Conclusion", "Recommendation", "Candidate"];
+  "Attempt", "Fact", "Conclusion", "Recommendation", "Candidate", "Need"];
 
 /** Flatten the seed and manifest into the parameter lists seed.cypher expects. */
 export function seedParams() {

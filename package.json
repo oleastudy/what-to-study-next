@@ -15,7 +15,8 @@
     "seed": "./demo seed",
     "reset": "./demo reset",
     "inspect": "./demo inspect",
-    "verify-fixture": "./demo verify-fixture"
+    "verify-fixture": "./demo verify-fixture",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@relate/relate": "1.5.0"
