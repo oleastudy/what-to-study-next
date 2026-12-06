@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "about": "Authored seed for the Census example. Figures and Bureau findings come from sources/manifest.json (cited by passage id). The goal, prompts, options, rationales and learners are written for this example; they are not Census Bureau material.",
+  "rule_version": "priority-v1",
+  "goal": {
+    "id": "goal.census-briefing",
+    "title": "Brief a colleague on what two ACS comparisons do and do not show"
+  },
+  "skills": [
+    { "id": "skill.read-estimate", "title": "Read an ACS estimate with its margin of error" },
+    { "id": "skill.withhold-claim", "title": "Withhold a comparison when the uncertainty is too large" },
+    { "id": "skill.defend-comparison", "title": "Recognise when a comparison can be defended" }
+  ],
+  "exercises": [
+    {
+      "id": "item.read-income.v1",
+      "role": "history",
+      "minutes": 5,
+      "case": "income",
+      "targets": ["skill.read-estimate"],
+      "cites": ["psg.intro-units", "psg.intro-confidence", "psg.moe-plusminus"],
+      "prompt": "A table reports the median household income of block group 1 as $37,284 ± $20,922 (ACS, 90 percent margin of error). Which reading is correct?",
+      "options": [
+        {
+          "key": "a", "correct": true,
+          "text": "The estimate is $37,284 and the margin of error is also in dollars, so the 90 percent confidence interval runs from $16,362 to $58,206.",
+          "rationale": "ACS margins of error are in the same units as the estimate and are published at 90 percent confidence. Estimate plus or minus MOE gives the interval.",
+          "cites": ["psg.intro-units", "psg.moe-plusminus"]
+        },
+        {
+          "key": "b", "correct": false,
+          "text": "The margin of error is a percentage, so the estimate could be off by about 21 percent.",
+          "rationale": "The margin of error is in the estimate's own units, here dollars, not a percentage.",
+          "cites": ["psg.intro-units"]
+        },
+        {
+          "key": "c", "correct": false,
+          "text": "The median is exactly $37,284. The ± figure describes how much incomes vary between households.",
+          "rationale": "The ± figure is the margin of error of the estimate. It is not the spread of household incomes.",
+          "cites": ["psg.moe-plusminus"]
+        }
+      ]
+    },
+    {
+      "id": "item.income-claim.v1",
+      "role": "history",
+      "minutes": 5,
+      "case": "income",
+      "targets": ["skill.withhold-claim"],
+      "cites": ["psg.slide-bg1", "psg.slide-bg5", "psg.income-not-different"],
+      "prompt": "Your briefing compares median household income in two hypothetical block groups: block group 1 is $37,284 ± $20,922 and block group 5 is $76,850 ± $47,200. Which sentence, with its reason, can you defend?",
+      "options": [
+        {
+          "key": "a", "correct": false,
+          "text": "Block group 5 has the higher median income, because its estimate is more than twice block group 1's.",
+          "rationale": "A large gap between estimates is not enough on its own. With these margins of error, the Bureau's test finds no statistically significant difference.",
+          "cites": ["psg.income-not-different", "psg.test-rule"]
+        },
+        {
+          "key": "b", "correct": true,
+          "text": "Block group 5 has the larger estimate, but we cannot say its median income is higher: the Bureau's test finds the difference is not statistically significant at 90 percent confidence.",
+          "rationale": "This states what the estimates show and stops where the test stops.",
+          "cites": ["psg.income-not-different", "psg.income-cannot-conclude"]
+        },
+        {
+          "key": "c", "correct": false,
+          "text": "The two block groups have the same median income, because the test found no significant difference.",
+          "rationale": "A result that is not significant does not show the medians are equal. It only means a difference has not been established.",
+          "cites": ["psg.income-not-different"]
+        }
+      ]
+    },
+    {
+      "id": "item.age-claim.v1",
+      "role": "history",
+      "minutes": 5,
+      "case": "age",
+      "targets": ["skill.defend-comparison"],
+      "cites": ["psg.age-values", "psg.age-moes", "psg.age-significant"],
+      "prompt": "Your briefing compares 2024 ACS 1-year median age: the US is 39.2 ± 0.1 years and New York is 40.1 ± 0.2 years. Which sentence, with its reason, can you defend?",
+      "options": [
+        {
+          "key": "a", "correct": true,
+          "text": "New York's median age is higher than the national median: the Bureau's test finds the difference statistically significant at 90 percent confidence.",
+          "rationale": "The comparison is supported by the Bureau's worked test, so it can be stated.",
+          "cites": ["psg.age-significant"]
+        },
+        {
+          "key": "b", "correct": false,
+          "text": "We cannot say New York's median age is higher, because both figures are estimates with margins of error.",
+          "rationale": "Having margins of error does not rule out a comparison. Here the Bureau's test shows the difference is statistically significant.",
+          "cites": ["psg.age-significant", "psg.test-rule"]
+        },
+        {
+          "key": "c", "correct": false,
+          "text": "New York's median age is exactly 0.9 years above the national median.",
+          "rationale": "0.9 is the difference between two estimates. The test supports saying New York's median age is higher, not that the gap is exactly 0.9 years.",
+          "cites": ["psg.age-values", "psg.age-significant"]
+        }
+      ]
+    },
+    {
+      "id": "ex.read-age.v1",
+      "role": "menu",
+      "ord": 1,
+      "minutes": 8,
+      "case": "age",
+      "targets": ["skill.read-estimate"],
+      "cites": ["psg.age-values", "psg.age-moes", "psg.moe-plusminus"],
+      "task": "Read one estimate and its margin of error.",
+      "prompt": "New York's 2024 ACS 1-year median age is reported as 40.1 ± 0.2 years. Which statement reads it correctly?",
+      "options": [
+        {
+          "key": "a", "correct": true,
+          "text": "The 90 percent confidence interval for New York's median age runs from 39.9 to 40.3 years.",
+          "rationale": "Estimate plus or minus the margin of error, in the estimate's units (years), gives the 90 percent interval.",
+          "cites": ["psg.moe-plusminus", "psg.intro-confidence"]
+        },
+        {
+          "key": "b", "correct": false,
+          "text": "New York's median age is somewhere between 40.1 and 40.3 years.",
+          "rationale": "The margin of error applies in both directions, so the interval starts at 39.9.",
+          "cites": ["psg.moe-plusminus"]
+        },
+        {
+          "key": "c", "correct": false,
+          "text": "The estimate is accurate to within 0.2 percent.",
+          "rationale": "The margin of error is in years, the estimate's own unit, not a percentage.",
+          "cites": ["psg.intro-units"]
+        }
+      ]
+    },
+    {
+      "id": "ex.income-headline.v1",
+      "role": "menu",
+      "ord": 2,
+      "minutes": 10,
+      "case": "income",
+      "targets": ["skill.withhold-claim"],
+      "cites": ["psg.slide-bg1", "psg.slide-bg5", "psg.income-not-different"],
+      "task": "Further practice on the income case: choose a headline you can defend.",
+      "prompt": "An editor proposes headlines for the income comparison of hypothetical block groups 1 ($37,284 ± $20,922) and 5 ($76,850 ± $47,200). Which headline, with its reason, can you defend?",
+      "options": [
+        {
+          "key": "a", "correct": false,
+          "text": "\"Block group 5 earns twice as much as block group 1\", because $76,850 is about twice $37,284.",
+          "rationale": "The ratio of the estimates ignores their margins of error. The Bureau's test does not establish any difference here.",
+          "cites": ["psg.income-not-different"]
+        },
+        {
+          "key": "b", "correct": true,
+          "text": "\"Income estimates for block groups 1 and 5 differ, but the difference is not statistically significant\", because the Bureau's test does not establish a difference.",
+          "rationale": "This reports the estimates without claiming more than the test supports.",
+          "cites": ["psg.income-not-different", "psg.income-cannot-conclude"]
+        },
+        {
+          "key": "c", "correct": false,
+          "text": "\"Block groups 1 and 5 have the same median income\", because the test found no significant difference.",
+          "rationale": "A result that is not significant does not show equality. It means a difference has not been established.",
+          "cites": ["psg.income-not-different"]
+        }
+      ]
+    },
+    {
+      "id": "ex.age-sentence.v1",
+      "role": "menu",
+      "ord": 3,
+      "minutes": 10,
+      "case": "age",
+      "targets": ["skill.defend-comparison"],
+      "cites": ["psg.age-values", "psg.age-moes", "psg.age-significant"],
+      "task": "Further practice on the age case: decide whether a sentence can stay.",
+      "prompt": "A colleague wants to cut this sentence from your briefing: \"New York's median age is higher than the nation's.\" The figures are US 39.2 ± 0.1 and New York 40.1 ± 0.2 years (2024 ACS 1-year). What do you tell them?",
+      "options": [
+        {
+          "key": "a", "correct": true,
+          "text": "Keep it: the Bureau's test finds the difference statistically significant at 90 percent confidence.",
+          "rationale": "The claim is supported, and the reason given is the one that supports it.",
+          "cites": ["psg.age-significant"]
+        },
+        {
+          "key": "b", "correct": false,
+          "text": "Cut it: comparisons between survey estimates are never reliable.",
+          "rationale": "Some comparisons are supported. This one passes the Bureau's test.",
+          "cites": ["psg.age-significant", "psg.test-rule"]
+        },
+        {
+          "key": "c", "correct": false,
+          "text": "Keep it, because 40.1 is larger than 39.2.",
+          "rationale": "The sentence is right but the reason is not. A larger estimate alone does not establish a difference, as the income case shows.",
+          "cites": ["psg.test-rule", "psg.income-not-different"]
+        }
+      ]
+    },
+    {
+      "id": "ex.match-both.v1",
+      "role": "menu",
+      "ord": 4,
+      "minutes": 15,
+      "case": "both",
+      "draws_on": ["skill.withhold-claim", "skill.defend-comparison"],
+      "cites": ["psg.income-not-different", "psg.age-significant"],
+      "task": "Put both cases together: match each briefing sentence to its test result.",
+      "prompt": "Your briefing has two sentences. (1) \"Block group 5's median income is higher than block group 1's.\" (2) \"New York's median age is higher than the nation's.\" Using the Bureau's worked tests, what should happen to each sentence?",
+      "options": [
+        {
+          "key": "a", "correct": true,
+          "text": "Rewrite sentence 1, because that difference is not statistically significant. Keep sentence 2, because that difference is statistically significant.",
+          "rationale": "Each sentence follows its own test result, not the size of the gap between the estimates.",
+          "cites": ["psg.income-not-different", "psg.age-significant"]
+        },
+        {
+          "key": "b", "correct": false,
+          "text": "Keep both, because in each case the second estimate is larger.",
+          "rationale": "A larger estimate is not enough. The income difference is not statistically significant.",
+          "cites": ["psg.income-not-different"]
+        },
+        {
+          "key": "c", "correct": false,
+          "text": "Cut both, because estimates with margins of error cannot be compared.",
+          "rationale": "The age comparison is supported by the Bureau's test.",
+          "cites": ["psg.age-significant"]
+        },
+        {
+          "key": "d", "correct": false,
+          "text": "Keep sentence 1 and cut sentence 2, because the income gap is far larger than the age gap.",
+          "rationale": "The size of the gap does not decide it. The income margins of error are much larger than the age ones.",
+          "cites": ["psg.income-not-different", "psg.age-significant"]
+        }
+      ]
+    }
+  ],
+  "learners": [
+    {
+      "id": "learner.a",
+      "name": "Learner A",
+      "goal": "goal.census-briefing",
+      "attempts": [
+        { "event": "evt.a.1", "seq": 1, "exercise": "item.read-income.v1", "option": "a" },
+        { "event": "evt.a.2", "seq": 2, "exercise": "item.income-claim.v1", "option": "a" },
+        { "event": "evt.a.3", "seq": 3, "exercise": "item.age-claim.v1", "option": "a" }
+      ]
+    },
+    {
+      "id": "learner.b",
+      "name": "Learner B",
+      "goal": "goal.census-briefing",
+      "attempts": [
+        { "event": "evt.b.1", "seq": 1, "exercise": "item.read-income.v1", "option": "a" },
+        { "event": "evt.b.2", "seq": 2, "exercise": "item.income-claim.v1", "option": "b" },
+        { "event": "evt.b.3", "seq": 3, "exercise": "item.age-claim.v1", "option": "b" }
+      ]
+    }
+  ]
+}

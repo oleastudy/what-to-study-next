@@ -10,7 +10,8 @@
   },
   "scripts": {
     "smoke": "node scripts/smoke.mjs",
-    "gate1": "node spike/gate1.mjs"
+    "gate1": "node spike/gate1.mjs",
+    "validate": "node scripts/validate-seed.mjs"
   },
   "dependencies": {
     "@relate/relate": "1.5.0"
