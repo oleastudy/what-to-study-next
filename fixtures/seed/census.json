@@ -220,7 +220,7 @@
         "psg.slide-bg5",
         "psg.income-not-different"
       ],
-      "task": "Further practice on the income case: choose a headline you can defend.",
+      "task": "Back to the income case: choose a headline you can defend.",
       "prompt": "An editor proposes headlines for the income comparison of hypothetical block groups 1 ($37,284 ± $20,922) and 5 ($76,850 ± $47,200). Which headline, with its reason, can you defend?",
       "options": [
         {
@@ -269,7 +269,7 @@
         "psg.age-significant",
         "psg.age-ny-state"
       ],
-      "task": "Further practice on the age case: decide whether a sentence can stay.",
+      "task": "Back to the age case: decide whether a sentence can stay.",
       "prompt": "A colleague wants to cut this sentence from your briefing: \"New York State's median age is higher than the nation's.\" The figures are US 39.2 ± 0.1 and New York State 40.1 ± 0.2 years (2024 ACS 1-year, margins of error at 90 percent confidence). What do you tell them?",
       "options": [
         {
