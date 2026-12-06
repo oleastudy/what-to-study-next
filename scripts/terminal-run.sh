@@ -68,7 +68,7 @@ expect "A's winner is the income headline" "Next: +ex.income-headline.v1"
 step "Control: delete one TARGETS relationship" ./demo query --store work/control.rl --write "MATCH (:ExerciseVersion {id: 'ex.income-headline.v1'})-[t:TARGETS]->(:Skill) DELETE t"
 step "Control: after the change" env DEMO_STORE=work/control.rl ./demo plan A --minutes 15
 reject "the income headline is no longer a candidate" "ex.income-headline.v1"
-expect "A's need is still reported, with nothing fresh to practise" "Open need: +skill.withhold-claim .*no fresh exercise"
+expect "A's need is still reported, with nothing fresh to practise" "Still to work on: +skill.withhold-claim .*no fresh exercise"
 step "Control: the new decision's explanation no longer mentions it" env DEMO_STORE=work/control.rl ./demo why dec.a.2
 reject "no row for the removed exercise" "ex.income-headline.v1"
 rm -f work/control.rl

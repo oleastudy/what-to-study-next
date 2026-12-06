@@ -3,4 +3,5 @@
 MATCH (l:Learner {id: $learner})
 OPTIONAL MATCH (l)-[:MADE]->(a:Attempt)
 RETURN coalesce(max(a.seq), 0) AS seq,
-       COLLECT { MATCH (r:Recommendation) WHERE r.id STARTS WITH $prefix RETURN r.id } AS decision_ids
+       COLLECT { MATCH (n) WHERE (n:Recommendation OR n:Candidate OR n:Need) AND n.id STARTS WITH $prefix
+                 RETURN DISTINCT split(n.id, '/')[0] } AS decision_ids

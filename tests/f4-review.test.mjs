@@ -19,7 +19,7 @@ test("a decision takes one answer: an exact replay is fine, anything else is ref
   assert.equal(replay.json.replayed, true);
   const other = demo(s, "practise", d.decision, "--option", "a");
   assert.notEqual(other.status, 0);
-  assert.match(other.error, /different payload/);
+  assert.match(other.error, /already answered/);
   const again = demo(s, "practise", d.decision, "--option", "a", "--event", "evt.client.9");
   assert.notEqual(again.status, 0);
   assert.match(again.error, /already answered/);

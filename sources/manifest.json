@@ -125,7 +125,7 @@
       "pdf_page": 10,
       "slide": null,
       "quote": "The red “NO” in the statistically different column tells us that they are not statistically different from each other.",
-      "supports": "Bureau's worked test of block group 1 vs 5 medians finds no statistically significant difference."
+      "supports": "The sentences before it on this page name the pair: block group 1 ($37,284) and block group 5 ($76,850) median household incomes, tested and found not statistically different."
     },
     {
       "id": "psg.income-cannot-conclude",
@@ -165,7 +165,7 @@
       "pdf_page": 12,
       "slide": null,
       "quote": "Since 4.02 is greater than 1, we can say with 90 percent confidence that the median age of the population of New York is statistically different than the national median age.",
-      "supports": "Bureau's worked comparison finds the two median ages statistically different at 90 percent confidence."
+      "supports": "In the worked example on this page, the U.S. and New York State median ages are found statistically different at 90 percent confidence."
     },
     {
       "id": "psg.test-rule",

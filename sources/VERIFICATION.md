@@ -44,8 +44,12 @@ Page numbers are physical PDF page indexes (1-based). For the slide deck, the pr
 - `psg.income-not-different` (doc.acs-moe-2026.transcript, PDF page 10)
   - Command: `pdftotext -layout -f 10 -l 10 2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf - | tr -s ' \n' ' ' | grep -c "The red “NO” in the statistically differ"`
   - Result: 1 match.
+  - Which pair: the sentences before it on the same page say "we couldn't tell if the first block group estimate of about 37,284 was significantly different from the fifth block group estimate of 76,850".
 - `psg.income-cannot-conclude` (doc.acs-moe-2026.transcript, PDF page 8)
   - Command: `pdftotext -layout -f 8 -l 8 2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf - | tr -s ' \n' ' ' | grep -c "Unless you take into account these MOEs,"`
+  - Result: 1 match.
+- `psg.age-ny-state` (doc.acs-moe-2026.transcript, PDF page 10)
+  - Command: `pdftotext -layout -f 10 -l 10 2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf - | tr -s ' \n' ' ' | grep -c "median age of the total population of New York State"`
   - Result: 1 match.
 - `psg.age-values` (doc.acs-moe-2026.transcript, PDF page 10)
   - Command: `pdftotext -layout -f 10 -l 10 2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf - | tr -s ' \n' ' ' | grep -c "This example uses 2024 ACS 1-year data. "`

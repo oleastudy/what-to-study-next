@@ -2,13 +2,13 @@
 //
 // Every command opens the store, runs named Cypher from queries/, and exits.
 // Add --json to any command for machine-readable output.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { ROOT, open, run, plain } from "./store.mjs";
 import { buildStore } from "./seed.mjs";
-import { decide, explain, practise, practisePrompt, diff, REASONS, RULE } from "./decisions.mjs";
+import { decide, explain, practise, practisePrompt, diff, REASONS, RULE, answerRefusal } from "./decisions.mjs";
 import { readSync } from "node:fs";
 
 export const FIXTURE = path.join(ROOT, "fixtures/census.rl");
@@ -85,6 +85,7 @@ const commands = {
 
   reset() {
     if (!existsSync(FIXTURE)) throw new Error(`missing ${rel(FIXTURE)}: run ./demo seed first`);
+    if (isFixture(STORE)) throw new Error("refusing to reset onto the shipped fixture; DEMO_STORE must name a separate file");
     const before = sha256(FIXTURE);
     mkdirSync(path.dirname(STORE), { recursive: true });
     rmSync(STORE, { recursive: true, force: true });
@@ -143,6 +144,8 @@ const commands = {
     let option = args.option;
     if (option === undefined || option === true) {
       const shown = practisePrompt(conn, id);
+      const refusal = answerRefusal(shown, id);
+      if (refusal) throw new Error(refusal);
       if (!process.stdin.isTTY) throw new Error("no terminal to ask in: pass --option KEY");
       console.log(renderPrompt(shown));
       option = readLine(`Your answer (${shown.options.map((o) => o.key).join("/")}): `);
@@ -213,9 +216,17 @@ function optionalInt(v, flag) {
 }
 
 /** Open the writable demo store; never the shipped fixture, whatever path or link names it. */
-function openWritable(file) {
+/** True when `file` is the shipped fixture by path, symbolic link or hard link. */
+function isFixture(file) {
   const real = (f) => (existsSync(f) ? realpathSync(f) : path.resolve(f));
-  if (real(file) === real(FIXTURE)) throw new Error("refusing to write to the shipped fixture; run ./demo reset and use work/demo.rl");
+  if (real(file) === real(FIXTURE)) return true;
+  if (!existsSync(file) || !existsSync(FIXTURE)) return false;
+  const a = statSync(file), b = statSync(FIXTURE);
+  return a.dev === b.dev && a.ino === b.ino;
+}
+
+function openWritable(file) {
+  if (isFixture(file)) throw new Error("refusing to write to the shipped fixture; run ./demo reset and use work/demo.rl");
   return open(file);
 }
 
@@ -263,7 +274,7 @@ function renderDecision(d, { indent = "" } = {}) {
       lines.push(`${indent}  evidence   ${evidenceOf(alt)}`);
     }
   }
-  for (const n of d.needs.filter((n) => n.fresh.length === 0)) lines.push(`${indent}Open need:   ${needText(n, d.minutes)}`);
+  for (const n of d.needs.filter((n) => n.fresh.length === 0)) lines.push(`${indent}Still to work on: ${needText(n, d.minutes)}`);
   lines.push(`${indent}Explain:     ./demo why ${d.decision}`);
   return lines.join("\n");
 }
@@ -292,8 +303,8 @@ function compactCandidate(label, c) {
     const p = sourceFor(c, e);
     if (p) {
       out.push(`  Source:  "${p.quote}"`);
-      out.push(`           ${p.supports}`);
       out.push(`           ${p.lesson}, ${p.doc_type} PDF p${p.pdf_page} (${p.passage})`);
+      out.push(`  Context: ${p.supports} (our summary, not a quotation)`);
     }
   }
   return out.join("\n");
@@ -311,7 +322,7 @@ function renderCandidate(label, c) {
   }
   out.push(`  Judgment tested: ${c.skills.map((s) => `${s.id} (${s.title})`).join("; ")}`);
   for (const p of c.cites) {
-    out.push(`  Teaching: ${p.passage}, ${p.lesson}, ${p.doc_type} PDF p${p.pdf_page}`);
+    out.push(`  Source:   ${p.passage}, ${p.lesson}, ${p.doc_type} PDF p${p.pdf_page}`);
     out.push(`    "${p.quote}"`);
     out.push(`    ${p.locator}`);
   }
@@ -339,7 +350,7 @@ const render = {
       `${r.name}: ${r.old} (evidence up to event ${r.old_cutoff}, ${r.old_minutes} min) -> ${r.new} (evidence up to event ${r.new_cutoff}, ${r.new_minutes} min)`,
       `Before: ${fmt(r.before)}`,
       `After:  ${fmt(r.after)}`,
-      r.new_evidence.length ? "New evidence:" : "New evidence: none",
+      r.backwards ? "Evidence the newer-numbered decision did not see:" : r.new_evidence.length ? "New evidence:" : "New evidence: none",
       ...r.new_evidence.map((e) => `  ${e.attempt} (event ${e.seq}) answered ${e.exercise} with option ${e.option}: ${e.correct ? "correct" : "wrong"}` +
         (e.used_by_new.length ? `; used by the new decision for ${e.used_by_new.map((u) => `rank ${u.rank} ${u.exercise}`).join(", ")}` : "")),
       `So: ${r.explanation}.`,
@@ -361,7 +372,7 @@ const render = {
     ].join("\n"),
   why: (w) => {
     const head = `Decision ${w.decision} for ${w.name}: ${w.minutes} min, evidence up to event ${w.cutoff}, rule ${w.rule_version}, recorded ${w.at}`;
-    const needLines = (w.needs ?? []).filter((n) => n.fresh.length === 0).map((n) => `Open need: ${needText(n, w.minutes)}.`);
+    const needLines = (w.needs ?? []).filter((n) => n.fresh.length === 0).map((n) => `Still to work on: ${needText(n, w.minutes)}.`);
     if (!w.winner) return [head, "No exercise fitted; nothing was chosen.", ...needLines].join("\n");
     const show = w.full ? renderCandidate : compactCandidate;
     const parts = [head, "", show("Chosen", w.winner)];

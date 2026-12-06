@@ -96,7 +96,8 @@ export function explain(conn, decisionId, alternative) {
     other = found ?? null;
     if (!found) {
       const id = String(alternative).includes(".") ? alternative : `ex.${alternative}.v1`;
-      notCandidate = run(conn, "why-not", { decision: decisionId, exercise: id })[0] ?? { exercise: alternative, unknown: true };
+      notCandidate = run(conn, "why-not", { decision: decisionId, exercise: id })[0];
+      if (!notCandidate) throw new Error(`no exercise "${alternative}"`);
     }
   }
   return { ...plain(d), winner, other, not_candidate: notCandidate, comparison: compareRows(winner, other) };
@@ -114,8 +115,22 @@ function compareRows(a, b) {
 /** The exercise a decision chose, ready to present (no answer keys). */
 export function practisePrompt(conn, decisionId) {
   const rows = run(conn, "practise-prompt", { decision: decisionId });
-  if (!rows.length) throw new Error(`decision "${decisionId}" does not exist or chose no exercise`);
-  return rows[0];
+  if (rows.length) return rows[0];
+  if (run(conn, "why", { decision: decisionId }).length) {
+    throw new Error(`decision ${decisionId} chose no exercise (nothing fitted its budget), so there is nothing to answer`);
+  }
+  throw new Error(`no decision "${decisionId}"`);
+}
+
+/** Why a decision cannot take a new answer, or null if it can. */
+export function answerRefusal(shown, decision) {
+  if (shown.answered_by.length) {
+    return `decision ${decision} was already answered (${shown.answered_by.join(", ")}); run ./demo plan again for a new decision`;
+  }
+  if ((shown.latest_seq ?? 0) > shown.cutoff) {
+    return `decision ${decision} used evidence up to event ${shown.cutoff}, but ${shown.learner} has answered since (event ${shown.latest_seq}); run ./demo plan again`;
+  }
+  return null;
 }
 
 /**
@@ -134,21 +149,21 @@ export function practise(conn, { decision, option, event }) {
     if (existing) {
       const same = existing.learner === shown.learner && existing.exercise === shown.exercise &&
         existing.option === key && existing.decision === decision;
+      if (!same && shown.answered_by.length) throw new Error(answerRefusal(shown, decision));
       if (!same) {
         throw new Error(`event ${id} is already recorded with a different payload ` +
           `(${existing.exercise}, option ${existing.option}, decision ${existing.decision}); nothing was written`);
       }
       return { ...existing, replayed: true, prompt: shown };
     }
+    if (id.endsWith(".answer") && id !== `${decision}.answer`) {
+      throw new Error(`event id ${id} is reserved for another decision's answer; omit --event or choose a different id`);
+    }
     if (!shown.options.some((o) => o.key === key)) {
       throw new Error(`option "${option ?? ""}" is not offered by ${shown.exercise}; choose one of ${shown.options.map((o) => o.key).join(", ")}`);
     }
-    if (shown.answered_by.length) {
-      throw new Error(`decision ${decision} was already answered (${shown.answered_by.join(", ")}); run ./demo plan again for a new decision`);
-    }
-    if ((shown.latest_seq ?? 0) > shown.cutoff) {
-      throw new Error(`decision ${decision} used evidence up to event ${shown.cutoff}, but ${shown.learner} has answered since (event ${shown.latest_seq}); run ./demo plan again`);
-    }
+    const refusal = answerRefusal(shown, decision);
+    if (refusal) throw new Error(refusal);
     const rows = run(conn, "record-attempt", { decision, exercise: shown.exercise, option: key, event: id });
     if (rows.length !== 1) throw new Error("the answer did not match the presented exercise; nothing was written");
     return { ...rows[0], replayed: false, prompt: shown };

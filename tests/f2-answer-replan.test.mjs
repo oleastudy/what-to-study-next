@@ -62,7 +62,7 @@ test("replaying an event id with the same payload returns the same event; a conf
   assert.deepEqual([again.json.event, again.json.seq], [first.event, first.seq]);
   const clash = demo(s, "practise", a1.decision, "--option", "c", "--event", "evt.client.1");
   assert.notEqual(clash.status, 0);
-  assert.match(clash.error, /already recorded with a different payload/);
+  assert.match(clash.error, /already answered/);
   assert.deepEqual(attempts(s), before);
 });
 

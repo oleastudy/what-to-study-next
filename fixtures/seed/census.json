@@ -34,7 +34,7 @@
         "psg.intro-confidence",
         "psg.moe-plusminus"
       ],
-      "prompt": "In the Bureau's hypothetical example, block group 1 has a median household income estimate of $37,284 ± $20,922, with the margin of error at 90 percent confidence as ACS publishes it. Which reading is correct?",
+      "prompt": "In the Bureau's hypothetical example, block group 1 has a median household income estimate of $37,284 ± $20,922. Margins of error here are at the 90 percent confidence level, the level ACS uses. Which reading is correct?",
       "options": [
         {
           "key": "a",
@@ -270,7 +270,7 @@
         "psg.age-ny-state"
       ],
       "task": "Further practice on the age case: decide whether a sentence can stay.",
-      "prompt": "A colleague wants to cut this sentence from your briefing: \"New York State's median age is higher than the nation's.\" The figures are US 39.2 ± 0.1 and New York State 40.1 ± 0.2 years (2024 ACS 1-year). What do you tell them?",
+      "prompt": "A colleague wants to cut this sentence from your briefing: \"New York State's median age is higher than the nation's.\" The figures are US 39.2 ± 0.1 and New York State 40.1 ± 0.2 years (2024 ACS 1-year, margins of error at 90 percent confidence). What do you tell them?",
       "options": [
         {
           "key": "a",
