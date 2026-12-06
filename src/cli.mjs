@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
-import { ROOT, open, run } from "./store.mjs";
+import { ROOT, open, run, plain } from "./store.mjs";
 import { buildStore } from "./seed.mjs";
 import { decide, explain, practise, practisePrompt, diff, REASONS, RULE } from "./decisions.mjs";
 import { readSync } from "node:fs";
@@ -32,10 +32,15 @@ function usage() {
   diff OLD NEW           what changed between two decisions, and which evidence changed it
   seed [--out FILE]      rebuild the shipped fixture (default fixtures/census.rl)
   inspect [--store F]    counts, source locators and the shared query names (read-only)
+  query CYPHER|FILE [--store F] [--param k=v ...]
+                         run one read-only statement (or a .cypher file) against the store
+                         --write is accepted only together with --store, for scratch copies
   verify-fixture         seed a fresh store and compare it with the shipped fixture
 
 Set DEMO_STORE to use a different writable store.`;
 }
+
+const BOOLEAN_FLAGS = new Set(["json", "write", "help"]);
 
 function parse(argv) {
   const args = { _: [] };
@@ -44,8 +49,11 @@ function parse(argv) {
     if (a.startsWith("--")) {
       const key = a.slice(2);
       const next = argv[i + 1];
-      if (next === undefined || next.startsWith("--")) args[key] = true;
-      else args[key] = argv[++i];
+      if (BOOLEAN_FLAGS.has(key) || next === undefined || next.startsWith("--")) args[key] = true;
+      else {
+        const v = argv[++i];
+        args[key] = key in args ? [].concat(args[key], v) : v;
+      }
     } else args._.push(a);
   }
   return args;
@@ -147,6 +155,25 @@ const commands = {
     if (!a || !b) throw new Error("diff needs two decision ids, e.g. ./demo diff dec.a.1 dec.a.2");
     const { conn } = open(existsSync(STORE) ? STORE : FIXTURE, { readOnly: true });
     return diff(conn, a, b);
+  },
+
+  query(args) {
+    const [, text] = args._;
+    if (!text) throw new Error('query needs a statement, e.g. ./demo query "MATCH (l:Learner) RETURN l.id"');
+    if (args.write && !args.store) throw new Error("--write needs an explicit --store (use a scratch copy, never the shipped fixture)");
+    const file = path.resolve(args.store ?? (existsSync(STORE) ? STORE : FIXTURE));
+    if (args.write && path.resolve(file) === FIXTURE) throw new Error("refusing to write to the shipped fixture");
+    const statement = text.endsWith(".cypher") ? readFileSync(path.resolve(text), "utf8") : text;
+    const params = Object.fromEntries([].concat(args.param ?? []).map((kv) => {
+      const i = kv.indexOf("=");
+      const v = kv.slice(i + 1);
+      return [kv.slice(0, i), /^-?\d+$/.test(v) ? Number(v) : v];
+    }));
+    const { db, conn } = open(file, { readOnly: !args.write });
+    const result = conn.query(statement, params);
+    const out = { store: rel(file), columns: result.columns, rows: plain(result.rows), stats: plain(result.stats) };
+    if (args.write) db.checkpoint();
+    return out;
   },
 
   "verify-fixture"() {
@@ -259,6 +286,13 @@ function renderCandidate(label, c) {
 }
 
 const render = {
+  query: (r) => {
+    if (!r.rows.length) return `(no rows)${r.stats && Object.values(r.stats).some((v) => v) ? `  ${JSON.stringify(r.stats)}` : ""}`;
+    const cell = (v) => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+    const w = r.columns.map((c) => Math.min(60, Math.max(c.length, ...r.rows.map((row) => cell(row[c]).length))));
+    const line = (vals) => vals.map((v, i) => cell(v).slice(0, 60).padEnd(w[i])).join("  ");
+    return [line(r.columns), line(w.map((n) => "-".repeat(n))), ...r.rows.map((row) => line(r.columns.map((c) => row[c])))].join("\n");
+  },
   plan: (d) => renderDecision(d),
   practise: (r) =>
     [
