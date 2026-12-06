@@ -20,6 +20,10 @@ CREATE
   (xboth:ExerciseVersion     {id: 'x.both',     ord: 5, minutes: 15}),
   (xboth)-[:DRAWS_ON]->(withhold), (xboth)-[:DRAWS_ON]->(defend),
 
+  // Decoy: a skill outside the goal, with an exercise that would sort first.
+  (other:Skill {id: 's.other', title: 'Not part of this goal'}),
+  (xother:ExerciseVersion {id: 'x.other', ord: 0, minutes: 5}), (xother)-[:TARGETS]->(other),
+
   (A:Learner {id: 'learner.a', name: 'A'}), (A)-[:PURSUES]->(g),
   (B:Learner {id: 'learner.b', name: 'B'}), (B)-[:PURSUES]->(g),
   (C:Learner {id: 'learner.c', name: 'C'}), (C)-[:PURSUES]->(g),

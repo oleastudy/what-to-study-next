@@ -41,6 +41,11 @@ const stages = {
       "autocommit CREATE with bound parameters made 2 nodes and 1 relationship");
 
     conn.begin();
+    conn.query("CREATE (:TxProbe {id: $id})", { id: "tx.committed" });
+    const bookmark = conn.commit();
+    check(typeof bookmark === "string" && bookmark.startsWith("relate:"), `explicit begin/commit succeeded (${bookmark})`);
+
+    conn.begin();
     let threw = false;
     try {
       conn.query("CREATE (:Probe {id: $id})", { id: "probe.rolled-back" });
@@ -75,6 +80,8 @@ const stages = {
       { a: "probe.a" },
     ).single();
     check(row.la === "first" && Number(row.w) === 3 && row.b === "probe.b", "properties and relationship survived reopen");
+    const tx = conn.query("MATCH (t:TxProbe {id: 'tx.committed'}) RETURN count(t) AS n").single().n;
+    check(Number(tx) === 1, "the explicitly committed node survived reopen");
     const ghost = conn.query("MATCH (p:Probe {id: 'probe.rolled-back'}) RETURN count(p) AS n").single().n;
     check(Number(ghost) === 0, "nothing from the rolled-back group is on disk");
     let refused = false;

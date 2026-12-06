@@ -29,6 +29,11 @@ const MUTATIONS = {
   rename: [`MATCH (l:Learner {id: 'learner.a'}) SET l.id = 'learner.renamed', l.name = 'Someone else'`],
   cut: [`MATCH (:ExerciseVersion {id: 'x.withhold'})-[r:TARGETS]->(:Skill {id: 's.withhold'}) DELETE r`],
   // A answers its recommended exercise correctly.
+  // ...then gets the original income item wrong again (seq 5).
+  "answer-a5": [
+    `MATCH (l:Learner {id: 'learner.a'}), (x:ExerciseVersion {id: 'i2'})
+     CREATE (l)-[:MADE]->(:Attempt {id: 'a5', seq: 5, correct: false})-[:ANSWERED]->(x)`,
+  ],
   "answer-a4": [
     `MATCH (l:Learner {id: 'learner.a'}), (x:ExerciseVersion {id: 'x.withhold'})
      CREATE (l)-[:MADE]->(:Attempt {id: 'a4', seq: 4, correct: true})-[:ANSWERED]->(x)`,
@@ -118,7 +123,7 @@ console.log(`  B: ${B15.score.correct}/${B15.score.attempted} -> ${brief(B15.top
 check(1, "A at 15 min: x.withhold (recent miss a2); alternative x.defend (a3); x.long over budget; x.both ineligible",
   A15.top2[0]?.exercise === "x.withhold" && A15.top2[0].tier === 1 && attempts(A15.top2[0])[0] === "a2" &&
   A15.top2[1]?.exercise === "x.defend" && A15.top2[1].tier === 4 && attempts(A15.top2[1])[0] === "a3" &&
-  !ids(A15.rows).includes("x.long") && !ids(A15.rows).includes("x.both"),
+  !ids(A15.rows).includes("x.long") && !ids(A15.rows).includes("x.both") && !ids(A15.rows).includes("x.other"),
   A15.rows);
 check(2, "B at 15 min: x.defend (recent miss b3); alternative x.withhold (b2); same 2/3 score as A, different winner",
   B15.top2[0]?.exercise === "x.defend" && B15.top2[0].tier === 1 && attempts(B15.top2[0])[0] === "b3" &&
@@ -135,8 +140,8 @@ mutate(swapFile, "swap");
 mutate(renameFile, "rename");
 mutate(cutFile, "cut");
 const [sA, sB] = plan(swapFile, [{ learner: "learner.a", minutes: 15 }, { learner: "learner.b", minutes: 15 }]);
-check(3, "Swapping the attempt histories (edges re-pointed in Cypher) swaps the winners",
-  sA.top2[0]?.exercise === B15.top2[0].exercise && sB.top2[0]?.exercise === A15.top2[0].exercise,
+check(3, "Swapping the attempt histories (edges re-pointed in Cypher) swaps every row, reasons and attempt ids included",
+  JSON.stringify(sA.rows) === JSON.stringify(B15.rows) && JSON.stringify(sB.rows) === JSON.stringify(A15.rows),
   { A: sA.top2, B: sB.top2 });
 const [rA] = plan(renameFile, [{ learner: "learner.renamed", minutes: 15 }]);
 check(4, "Renaming learner A (id and display name) changes nothing",
@@ -145,9 +150,10 @@ check(4, "Renaming learner A (id and display name) changes nothing",
 check(5, "A at 30 min: x.long wins (tier 1, earlier ord), so the budget is a filter, not a fixed answer",
   A30.top2[0]?.exercise === "x.long" && A30.top2[0].tier === 1 && A30.top2[1]?.exercise === "x.withhold",
   A30.top2);
-check(6, "Cold start: C gets x.withhold (untested, no evidence) and x.both is not a candidate; A at 5 min gets an empty result",
+check(6, "Cold start: C gets x.withhold (untested, no evidence); C's candidates are exactly the in-budget menu (no history items, no x.both, no out-of-goal x.other); A at 5 min gets an empty result",
   C15.top2[0]?.exercise === "x.withhold" && C15.top2[0].tier === 2 && attempts(C15.top2[0]).every((a) => a === null) &&
-  !ids(C15.rows).includes("x.both") && C15.score.attempted === 0 && A5.rows.length === 0,
+  JSON.stringify(ids(C15.rows)) === JSON.stringify(["x.withhold", "x.defend", "x.read"]) &&
+  C15.score.attempted === 0 && A5.rows.length === 0,
   { C: C15.rows, A5: A5.rows });
 
 // --- a real write, then a fresh process
@@ -171,6 +177,15 @@ check(8, "Deleting x.withhold's TARGETS edge removes it from A's candidates; A f
   attempts(cA.top2[0])[0] === "a3" && cB.top2[0]?.exercise === "x.defend" && cB.top2[0].tier === 1 &&
   attempts(cB.top2[0])[0] === "b3",
   { A: cA.rows, B: cB.top2 });
+
+// --- correct, then wrong again: the latest attempt must decide
+const againFile = copy("again");
+mutate(againFile, "answer-a5");
+const [g30] = plan(againFile, [{ learner: "learner.a", minutes: 30 }]);
+check(9, "After a4 (correct) then a5 (wrong again on the income item), A at 30 min gets x.long on a5, and x.both is withdrawn",
+  g30.top2[0]?.exercise === "x.long" && g30.top2[0].tier === 1 && attempts(g30.top2[0])[0] === "a5" &&
+  !ids(g30.rows).includes("x.both"),
+  g30.rows);
 
 const passed = results.filter((r) => r.pass).length;
 const report = {
