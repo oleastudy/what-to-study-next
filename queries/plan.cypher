@@ -20,11 +20,11 @@
 MATCH (l:Learner {id: $learner})-[:PURSUES]->(g:Goal {id: $goal})
 CALL (l, g) {
   // Single-skill exercises
-  MATCH (g)-[:REQUIRES]->(s:Skill)<-[:TARGETS]-(x:Exercise)
+  MATCH (g)-[:REQUIRES]->(s:Skill)<-[:TARGETS]-(x:ExerciseVersion)
   WHERE x.ord IS NOT NULL
     AND x.minutes <= $minutes
     AND NOT EXISTS { (l)-[:MADE]->(done:Attempt)-[:ANSWERED]->(x) WHERE done.seq <= $cutoff }
-  OPTIONAL MATCH (l)-[:MADE]->(a:Attempt)-[:ANSWERED]->(item:Exercise)-[:TARGETS]->(s)
+  OPTIONAL MATCH (l)-[:MADE]->(a:Attempt)-[:ANSWERED]->(item:ExerciseVersion)-[:TARGETS]->(s)
   WHERE a.seq <= $cutoff
   WITH g, x, s, a, item
   ORDER BY a.seq DESC, a.id DESC
@@ -50,13 +50,13 @@ CALL (l, g) {
   // Integration exercises: eligible only when every component skill has a
   // correct latest attempt. Requires at least one attempt per skill, because
   // all() over an empty list is true.
-  MATCH (g)-[:REQUIRES]->(:Skill)<-[:DRAWS_ON]-(x:Exercise)
+  MATCH (g)-[:REQUIRES]->(:Skill)<-[:DRAWS_ON]-(x:ExerciseVersion)
   WHERE x.ord IS NOT NULL
     AND x.minutes <= $minutes
     AND NOT EXISTS { (l)-[:MADE]->(done:Attempt)-[:ANSWERED]->(x) WHERE done.seq <= $cutoff }
   WITH DISTINCT g, x
   MATCH (x)-[:DRAWS_ON]->(s:Skill)
-  OPTIONAL MATCH (l)-[:MADE]->(a:Attempt)-[:ANSWERED]->(item:Exercise)-[:TARGETS]->(s)
+  OPTIONAL MATCH (l)-[:MADE]->(a:Attempt)-[:ANSWERED]->(item:ExerciseVersion)-[:TARGETS]->(s)
   WHERE a.seq <= $cutoff
   WITH g, x, s, a, item
   ORDER BY a.seq DESC, a.id DESC

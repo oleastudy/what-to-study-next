@@ -11,7 +11,11 @@
   "scripts": {
     "smoke": "node scripts/smoke.mjs",
     "gate1": "node spike/gate1.mjs",
-    "validate": "node scripts/validate-seed.mjs"
+    "validate": "node scripts/validate-seed.mjs",
+    "seed": "./demo seed",
+    "reset": "./demo reset",
+    "inspect": "./demo inspect",
+    "verify-fixture": "./demo verify-fixture"
   },
   "dependencies": {
     "@relate/relate": "1.5.0"

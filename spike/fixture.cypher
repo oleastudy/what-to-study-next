@@ -9,15 +9,15 @@ CREATE
   (defend:Skill   {id: 's.defend',   title: 'Recognise a comparison that can be defended'}),
   (g)-[:REQUIRES]->(read), (g)-[:REQUIRES]->(withhold), (g)-[:REQUIRES]->(defend),
 
-  (i1:Exercise {id: 'i1', minutes: 5}), (i1)-[:TARGETS]->(read),
-  (i2:Exercise {id: 'i2', minutes: 5}), (i2)-[:TARGETS]->(withhold),
-  (i3:Exercise {id: 'i3', minutes: 5}), (i3)-[:TARGETS]->(defend),
+  (i1:ExerciseVersion {id: 'i1', minutes: 5}), (i1)-[:TARGETS]->(read),
+  (i2:ExerciseVersion {id: 'i2', minutes: 5}), (i2)-[:TARGETS]->(withhold),
+  (i3:ExerciseVersion {id: 'i3', minutes: 5}), (i3)-[:TARGETS]->(defend),
 
-  (xlong:Exercise     {id: 'x.long',     ord: 1, minutes: 25}), (xlong)-[:TARGETS]->(withhold),
-  (xwithhold:Exercise {id: 'x.withhold', ord: 2, minutes: 10}), (xwithhold)-[:TARGETS]->(withhold),
-  (xdefend:Exercise   {id: 'x.defend',   ord: 3, minutes: 10}), (xdefend)-[:TARGETS]->(defend),
-  (xread:Exercise     {id: 'x.read',     ord: 4, minutes: 8}),  (xread)-[:TARGETS]->(read),
-  (xboth:Exercise     {id: 'x.both',     ord: 5, minutes: 15}),
+  (xlong:ExerciseVersion     {id: 'x.long',     ord: 1, minutes: 25}), (xlong)-[:TARGETS]->(withhold),
+  (xwithhold:ExerciseVersion {id: 'x.withhold', ord: 2, minutes: 10}), (xwithhold)-[:TARGETS]->(withhold),
+  (xdefend:ExerciseVersion   {id: 'x.defend',   ord: 3, minutes: 10}), (xdefend)-[:TARGETS]->(defend),
+  (xread:ExerciseVersion     {id: 'x.read',     ord: 4, minutes: 8}),  (xread)-[:TARGETS]->(read),
+  (xboth:ExerciseVersion     {id: 'x.both',     ord: 5, minutes: 15}),
   (xboth)-[:DRAWS_ON]->(withhold), (xboth)-[:DRAWS_ON]->(defend),
 
   (A:Learner {id: 'learner.a', name: 'A'}), (A)-[:PURSUES]->(g),

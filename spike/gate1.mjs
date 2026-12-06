@@ -27,10 +27,10 @@ const MUTATIONS = {
      CREATE (l)-[:MADE]->(t) REMOVE t.was`,
   ],
   rename: [`MATCH (l:Learner {id: 'learner.a'}) SET l.id = 'learner.renamed', l.name = 'Someone else'`],
-  cut: [`MATCH (:Exercise {id: 'x.withhold'})-[r:TARGETS]->(:Skill {id: 's.withhold'}) DELETE r`],
+  cut: [`MATCH (:ExerciseVersion {id: 'x.withhold'})-[r:TARGETS]->(:Skill {id: 's.withhold'}) DELETE r`],
   // A answers its recommended exercise correctly.
   "answer-a4": [
-    `MATCH (l:Learner {id: 'learner.a'}), (x:Exercise {id: 'x.withhold'})
+    `MATCH (l:Learner {id: 'learner.a'}), (x:ExerciseVersion {id: 'x.withhold'})
      CREATE (l)-[:MADE]->(:Attempt {id: 'a4', seq: 4, correct: true})-[:ANSWERED]->(x)`,
   ],
 };

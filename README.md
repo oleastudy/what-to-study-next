@@ -7,13 +7,42 @@ This is a small, standalone example built on the embedded [Relate](https://relat
 - **Median household income** in two hypothetical block groups. In the Bureau's worked test, the larger estimate does not establish a difference.
 - **Median age** in the US and New York. Here the Bureau's worked comparison finds a statistically significant difference.
 
-Figures and page references will be checked against the published webinar materials before they are added to the fixture.
+Every figure and finding is quoted verbatim from the published webinar materials, with its PDF page. See `sources/manifest.json` and `sources/VERIFICATION.md`.
 
 Two synthetic learners each answered three earlier questions and scored 2/3. One claimed a difference the margins of error could not support. The other held back a comparison that the evidence did support. The same Cypher query, run over the same menu of exercises, should recommend a different next exercise for each learner. It should then show the earlier answer, the skill that answer tested, and the teaching passage behind the recommendation. After a new answer is recorded, running the query again should show what changed and which attempt changed it.
 
 ## Status
 
-The project is in preparation, and nothing is runnable yet. The backlog is tracked with [Beads](https://github.com/gastownhall/beads) in `.beads/issues.jsonl`. From a fresh clone with `bd` installed (tested with bd 1.3.0):
+Work in progress. The graph fixture and the ranking query work. The full terminal flow (compare, why, practise, diff) is not built yet.
+
+Tested with Node 22.23.3 and `@relate/relate` 1.5.0 on linux-arm64.
+
+```sh
+npm ci
+./demo verify-fixture   # rebuild the graph from the seed and compare it with fixtures/census.rl
+./demo reset            # copy the fixture to a writable store in work/demo.rl
+./demo inspect          # node and relationship counts, plus every cited source passage
+npm run gate1           # the ranking experiment on a tiny graph: 8 checks across 10 processes
+```
+
+`fixtures/census.rl` is a native Relate store. The inputs that build it are public: `fixtures/seed/census.json` (the authored exercises and learners) and `sources/manifest.json` (the attributed Census passages). The demo never writes to the fixture. `./demo reset` makes a copy, and that copy is what gets changed.
+
+### Reading the store without Node
+
+The answers both learners gave are stored in the graph. The query below is `queries/judge/attempts.cypher`. It has been run through the Node binding. Running it with the standalone Relate CLI (`relate`, the 1.5.0 release that matches the binding) has not yet been tested.
+
+```sh
+relate --read-only --database fixtures/census.rl "
+  MATCH (l:Learner)-[:MADE]->(a:Attempt)-[:ANSWERED]->(x:ExerciseVersion)-[:TARGETS]->(s:Skill),
+        (a)-[:SELECTED]->(o:Option)
+  RETURN l.name AS learner, a.seq AS seq, a.id AS event, x.id AS exercise,
+         o.key AS chose, a.correct AS correct, s.id AS skill
+  ORDER BY learner, seq"
+```
+
+### Backlog
+
+The backlog is tracked with [Beads](https://github.com/gastownhall/beads) in `.beads/issues.jsonl`. From a fresh clone with `bd` installed (tested with bd 1.3.0):
 
 ```sh
 bd bootstrap --yes   # restore the issue database from the repository
