@@ -48,7 +48,7 @@ Exercise versions, options and passages are treated as immutable, and a changed 
 
 ### Reading the store without Node
 
-The answers both learners gave are stored in the graph. The query below is `queries/judge/attempts.cypher`, and `./demo query queries/judge/attempts.cypher` runs it through the Node binding. It has not yet been tested with the standalone Relate CLI (`relate` 1.5.0). The CLI's Linux build needs glibc 2.39 or newer (for example Ubuntu 24.04 or Debian 13). Open the shipped fixture read-only, or use a copy: opening an older store with a newer engine may migrate it in place.
+The answers both learners gave are stored in the graph. The query below is `queries/judge/attempts.cypher`, and `./demo query queries/judge/attempts.cypher` runs it through the Node binding. The standalone Relate CLI (`relate` 1.5.0) gives the same 6 rows; `docs/relate-cli.md` has the recorded run. The CLI's Linux build needs glibc 2.39 or newer (for example Ubuntu 24.04 or Debian 13). Open the shipped fixture read-only, or use a copy: opening a store with a different engine version may migrate it in place.
 
 ```sh
 relate --read-only --database fixtures/census.rl "
