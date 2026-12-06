@@ -1,6 +1,6 @@
 # Terminal run from a fresh clone
 
-Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at acec1d7 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
+Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at 1b19d03 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
 
 ```sh
 git clone https://github.com/oleastudy/what-to-study-next.git && cd what-to-study-next
@@ -12,7 +12,7 @@ This is the `scripts/terminal-run.sh` part of that output. Each `./demo` line is
 ```text
 ━━ 1. Start clean, then compare two learners with the same 2/3 score
 $ ./demo reset
-Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 d579105af1d2…)
+Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 9de5e15b5679…)
 
 ━━ 1. (continued)
 $ ./demo compare A B --minutes 15
@@ -45,6 +45,32 @@ Same goal: yes · same menu and budget (15 min) · same score: yes · different 
 $ ./demo why dec.a.1 --alternative read
 Decision dec.a.1 for Learner A: 15 min, evidence up to event 3, rule priority-v1, recorded <time>
 
+Chosen: ex.income-headline.v1 (10 min), the latest answer on this skill was wrong
+  Skill:   Withhold a comparison when the uncertainty is too large (skill.withhold-claim)
+  Answer:  evt.a.2, event 2, on item.income-claim.v1: chose (a), wrong
+  Source:  "The red “NO” in the statistically different column tells us that they are not statistically different from each other."
+           Bureau's worked test of block group 1 vs 5 medians finds no statistically significant difference.
+           Using American Community Survey Estimates and Margins of Error, transcript PDF p10 (psg.income-not-different)
+
+Alternative shown: ex.read-age.v1 (8 min), the latest answer on this skill was correct
+  Skill:   Read an ACS estimate with its margin of error (skill.read-estimate)
+  Answer:  evt.a.1, event 1, on item.read-income.v1: chose (a), correct
+  Source:  "the margin of error provided by the Census Bureau are always in the same units as the respective estimates. For instance, a percent estimate will have a margin of error that's in percents, and a median income estimate will have a margin of error in dollars."
+           Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars.
+           Introduction to the American Community Survey, transcript PDF p6 (psg.intro-units)
+
+Why ex.income-headline.v1 ranks above ex.read-age.v1: priority 1 (the latest answer on this skill was wrong) comes before priority 4 (the latest answer on this skill was correct).
+
+More: ./demo why dec.a.1 --full   (prompts, rationales, all sources, the rule, the graph path)
+   ✓ shows A's earlier wrong answer
+   ✓ names the judgment it tested
+   ✓ cites the Census source with its page
+   ✓ says why the reading task ranks lower
+
+━━ 2. (continued) The full record, with the graph path
+$ ./demo why dec.a.1 --full
+Decision dec.a.1 for Learner A: 15 min, evidence up to event 3, rule priority-v1, recorded <time>
+
 Chosen: ex.income-headline.v1 (10 min), rank 1, priority 1: the latest answer on this skill was wrong
   Task:      Further practice on the income case: choose a headline you can defend.
   Earlier answer: evt.a.2 (event 2) on item.income-claim.v1
@@ -65,7 +91,7 @@ Chosen: ex.income-headline.v1 (10 min), rank 1, priority 1: the latest answer on
 Alternative shown: ex.read-age.v1 (8 min), rank 2, priority 4: the latest answer on this skill was correct
   Task:      Read one estimate and its margin of error.
   Earlier answer: evt.a.1 (event 1) on item.read-income.v1
-    Prompt:  A table reports the median household income of block group 1 as $37,284 ± $20,922 (ACS, 90 percent margin of error). Which reading is correct?
+    Prompt:  In the Bureau's hypothetical example, block group 1 has a median household income estimate of $37,284 ± $20,922, with the margin of error at 90 percent confidence as ACS publishes it. Which reading is correct?
     Chose (a): The estimate is $37,284 and the margin of error is also in dollars, so the 90 percent confidence interval runs from $16,362 to $58,206.
     Key:     correct. ACS margins of error are in the same units as the estimate and are published at 90 percent confidence. Estimate plus or minus MOE gives the interval.
   Judgment tested: skill.read-estimate (Read an ACS estimate with its margin of error)
@@ -79,27 +105,23 @@ Alternative shown: ex.read-age.v1 (8 min), rank 2, priority 4: the latest answer
     "our MOEs are always displayed with a plus or minus sign. Now this is a good clue to remember that the estimate plus or minus the margin of error provides the confidence interval."
     https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=7
 
-Why ex.income-headline.v1 ranks above ex.read-age.v1: priority 1 (recent_miss) comes before priority 4 (further_practice).
+Why ex.income-headline.v1 ranks above ex.read-age.v1: priority 1 (the latest answer on this skill was wrong) comes before priority 4 (the latest answer on this skill was correct).
 
 Rule (lower priority number wins):
-  1 recent miss on a goal skill
-  2 untested goal skill
-  3 two-case exercise, once both component skills have a correct latest answer
-  4 further practice on a skill already answered correctly
-  ties: authored order, then id; only exercises within the time budget and not yet attempted
+  1 a goal skill whose latest answer was wrong
+  2 a goal skill with no answer yet
+  3 the two-case exercise, once both of its skills have a correct latest answer
+  4 further practice on a skill whose latest answer was correct
+  ties: authored order, then id; only unattempted exercises within the time budget
 
 Result path:
   (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.2)-[:ANSWERED]->(item.income-claim.v1)-[:TARGETS]->(skill.withhold-claim)<-[:REQUIRES]-(goal.census-briefing)
   (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:CITES]->(psg.slide-bg1, psg.slide-bg5, psg.income-not-different)
-   ✓ shows A's earlier wrong answer
-   ✓ names the judgment it tested
-   ✓ cites the Census teaching with a page
-   ✓ says why the reading task ranks lower
    ✓ gives a result path with stable ids
 
 ━━ 3. A practises the chosen exercise (non-interactive form: --option)
 $ ./demo practise dec.a.1 --option b
-Recorded evt.a.4 (event 4) for learner.a: ex.income-headline.v1, option b, correct.
+Recorded dec.a.1.answer (event 4) for learner.a: ex.income-headline.v1, option b, correct.
   This reports the estimates without claiming more than the test supports.
 Next: ./demo plan learner.a --minutes 15
    ✓ the answer is stored with an event id
@@ -109,8 +131,8 @@ $ ./demo plan A --minutes 15
 Learner A · decision dec.a.2 · 15 min · evidence up to event 4
 Score so far: 3/4 (the score plays no part in the choice)
 Next:        ex.match-both.v1 (15 min)
-  because    every skill it combines has a correct latest answer [skill.defend-comparison + skill.withhold-claim]
-  evidence   evt.a.3 on item.age-claim.v1 (correct), evt.a.4 on ex.income-headline.v1 (correct)
+  because    both skills it combines have a correct latest answer [skill.defend-comparison + skill.withhold-claim]
+  evidence   evt.a.3 on item.age-claim.v1 (correct), dec.a.1.answer on ex.income-headline.v1 (correct)
 Alternative: ex.read-age.v1 (8 min)
   because    the latest answer on this skill was correct [skill.read-estimate]
   evidence   evt.a.1 on item.read-income.v1 (correct)
@@ -135,11 +157,11 @@ Explain:     ./demo why dec.b.2
 ━━ 5. What changed between A's two decisions?
 $ ./demo diff dec.a.1 dec.a.2
 Learner A: dec.a.1 (evidence up to event 3, 15 min) -> dec.a.2 (evidence up to event 4, 15 min)
-Before: ex.income-headline.v1 (priority 1, recent_miss)
-After:  ex.match-both.v1 (priority 3, integration_ready)
+Before: ex.income-headline.v1 (priority 1: the latest answer on this skill was wrong)
+After:  ex.match-both.v1 (priority 3: both skills it combines have a correct latest answer)
 New evidence:
-  evt.a.4 (event 4) answered ex.income-headline.v1 with option b: correct; used by the new decision for rank 1 ex.match-both.v1
-So: the new choice rests on new evidence evt.a.4.
+  dec.a.1.answer (event 4) answered ex.income-headline.v1 with option b: correct; used by the new decision for rank 1 ex.match-both.v1
+So: the new choice rests on new evidence dec.a.1.answer.
 Ranking changes:
   ex.income-headline.v1: rank 1, priority 1 -> not a candidate
   ex.match-both.v1: not a candidate -> rank 1, priority 3
@@ -151,62 +173,34 @@ Ranking changes:
 $ ./demo why dec.a.1
 Decision dec.a.1 for Learner A: 15 min, evidence up to event 3, rule priority-v1, recorded <time>
 
-Chosen: ex.income-headline.v1 (10 min), rank 1, priority 1: the latest answer on this skill was wrong
-  Task:      Further practice on the income case: choose a headline you can defend.
-  Earlier answer: evt.a.2 (event 2) on item.income-claim.v1
-    Prompt:  Your briefing compares median household income in two hypothetical block groups: block group 1 is $37,284 ± $20,922 and block group 5 is $76,850 ± $47,200. Which sentence, with its reason, can you defend?
-    Chose (a): Block group 5 has the higher median income, because its estimate is more than twice block group 1's.
-    Key:     wrong. A large gap between estimates is not enough on its own. With these margins of error, the Bureau's test finds no statistically significant difference.
-  Judgment tested: skill.withhold-claim (Withhold a comparison when the uncertainty is too large)
-  Teaching: psg.slide-bg1, Using American Community Survey Estimates and Margins of Error, slides PDF p16
-    "Block Group 1 37,284 +/-20,922"
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-presentation.pdf#page=16
-  Teaching: psg.slide-bg5, Using American Community Survey Estimates and Margins of Error, slides PDF p16
-    "Block Group 5 76,850 +/-47,200"
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-presentation.pdf#page=16
-  Teaching: psg.income-not-different, Using American Community Survey Estimates and Margins of Error, transcript PDF p10
-    "The red “NO” in the statistically different column tells us that they are not statistically different from each other."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
+Chosen: ex.income-headline.v1 (10 min), the latest answer on this skill was wrong
+  Skill:   Withhold a comparison when the uncertainty is too large (skill.withhold-claim)
+  Answer:  evt.a.2, event 2, on item.income-claim.v1: chose (a), wrong
+  Source:  "The red “NO” in the statistically different column tells us that they are not statistically different from each other."
+           Bureau's worked test of block group 1 vs 5 medians finds no statistically significant difference.
+           Using American Community Survey Estimates and Margins of Error, transcript PDF p10 (psg.income-not-different)
 
-Alternative shown: ex.read-age.v1 (8 min), rank 2, priority 4: the latest answer on this skill was correct
-  Task:      Read one estimate and its margin of error.
-  Earlier answer: evt.a.1 (event 1) on item.read-income.v1
-    Prompt:  A table reports the median household income of block group 1 as $37,284 ± $20,922 (ACS, 90 percent margin of error). Which reading is correct?
-    Chose (a): The estimate is $37,284 and the margin of error is also in dollars, so the 90 percent confidence interval runs from $16,362 to $58,206.
-    Key:     correct. ACS margins of error are in the same units as the estimate and are published at 90 percent confidence. Estimate plus or minus MOE gives the interval.
-  Judgment tested: skill.read-estimate (Read an ACS estimate with its margin of error)
-  Teaching: psg.age-values, Using American Community Survey Estimates and Margins of Error, transcript PDF p10
-    "This example uses 2024 ACS 1-year data. So the median age for the U.S. is 39.2 while the median age for the total population of New York is 40.1."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
-  Teaching: psg.age-moes, Using American Community Survey Estimates and Margins of Error, transcript PDF p12
-    "For the U.S. MOE, 0.1 squared is 0.01. For New York MOE, 0.2 squared equals 0.04."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
-  Teaching: psg.moe-plusminus, Using American Community Survey Estimates and Margins of Error, transcript PDF p7
-    "our MOEs are always displayed with a plus or minus sign. Now this is a good clue to remember that the estimate plus or minus the margin of error provides the confidence interval."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=7
+Alternative shown: ex.read-age.v1 (8 min), the latest answer on this skill was correct
+  Skill:   Read an ACS estimate with its margin of error (skill.read-estimate)
+  Answer:  evt.a.1, event 1, on item.read-income.v1: chose (a), correct
+  Source:  "the margin of error provided by the Census Bureau are always in the same units as the respective estimates. For instance, a percent estimate will have a margin of error that's in percents, and a median income estimate will have a margin of error in dollars."
+           Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars.
+           Introduction to the American Community Survey, transcript PDF p6 (psg.intro-units)
 
-Why ex.income-headline.v1 ranks above ex.read-age.v1: priority 1 (recent_miss) comes before priority 4 (further_practice).
+Why ex.income-headline.v1 ranks above ex.read-age.v1: priority 1 (the latest answer on this skill was wrong) comes before priority 4 (the latest answer on this skill was correct).
 
-Rule (lower priority number wins):
-  1 recent miss on a goal skill
-  2 untested goal skill
-  3 two-case exercise, once both component skills have a correct latest answer
-  4 further practice on a skill already answered correctly
-  ties: authored order, then id; only exercises within the time budget and not yet attempted
-
-Result path:
-  (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.2)-[:ANSWERED]->(item.income-claim.v1)-[:TARGETS]->(skill.withhold-claim)<-[:REQUIRES]-(goal.census-briefing)
-  (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:CITES]->(psg.slide-bg1, psg.slide-bg5, psg.income-not-different)
+More: ./demo why dec.a.1 --full   (prompts, rationales, all sources, the rule, the graph path)
    ✓ the old decision still cites evt.a.2
    ✓ and does not mention the later answer
 
 ━━ 6. Inspect the file itself
 $ ./demo inspect
 Store work/demo.rl
-Nodes:         Goal 1, Skill 3, Lesson 2, Passage 17, ExerciseVersion 7, Option 22, Learner 2, Attempt 7, Fact 4, Conclusion 2, Recommendation 4, Candidate 12, Need 3
-Relationships: REQUIRES 3, BELONGS_TO 17, TARGETS 6, SUPPORTED_BY 20, OFFERS 22, DRAWS_ON 2, CITES 87, PURSUES 2, MADE 7, ANSWERED 7, SELECTED 7, STATED_IN 11, FOR_LEARNER 4, FOR_GOAL 4, HAS_CANDIDATE 12, CHOSE 4, CONSIDERED 4, USED 25, HAS_NEED 3, OF 12, ABOUT 16, PROMPTED_BY 1
+Nodes:         Goal 1, Skill 3, Lesson 2, Passage 18, ExerciseVersion 7, Option 22, Learner 2, Attempt 7, Fact 4, Conclusion 2, Recommendation 4, Candidate 12, Need 3
+Relationships: REQUIRES 3, BELONGS_TO 18, TARGETS 6, SUPPORTED_BY 21, OFFERS 22, DRAWS_ON 2, CITES 93, PURSUES 2, MADE 7, ANSWERED 7, SELECTED 7, STATED_IN 13, FOR_LEARNER 4, FOR_GOAL 4, HAS_CANDIDATE 12, CHOSE 4, CONSIDERED 4, USED 25, HAS_NEED 3, OF 12, ABOUT 16, PROMPTED_BY 1
 Sources (passage, PDF page, used by exercises/options/facts):
   psg.age-moes               p12  3/0/2  https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
+  psg.age-ny-state           p10  1/0/1  https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
   psg.age-significant        p12  3/8/0  https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
   psg.age-values             p10  3/1/2  https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
   psg.bg1-hypothetical       p7   0/0/0  https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=7
@@ -271,53 +265,25 @@ Explain:     ./demo why dec.a.2
 $ env DEMO_STORE=work/control.rl ./demo why dec.a.2
 Decision dec.a.2 for Learner A: 15 min, evidence up to event 3, rule priority-v1, recorded <time>
 
-Chosen: ex.read-age.v1 (8 min), rank 1, priority 4: the latest answer on this skill was correct
-  Task:      Read one estimate and its margin of error.
-  Earlier answer: evt.a.1 (event 1) on item.read-income.v1
-    Prompt:  A table reports the median household income of block group 1 as $37,284 ± $20,922 (ACS, 90 percent margin of error). Which reading is correct?
-    Chose (a): The estimate is $37,284 and the margin of error is also in dollars, so the 90 percent confidence interval runs from $16,362 to $58,206.
-    Key:     correct. ACS margins of error are in the same units as the estimate and are published at 90 percent confidence. Estimate plus or minus MOE gives the interval.
-  Judgment tested: skill.read-estimate (Read an ACS estimate with its margin of error)
-  Teaching: psg.age-values, Using American Community Survey Estimates and Margins of Error, transcript PDF p10
-    "This example uses 2024 ACS 1-year data. So the median age for the U.S. is 39.2 while the median age for the total population of New York is 40.1."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
-  Teaching: psg.age-moes, Using American Community Survey Estimates and Margins of Error, transcript PDF p12
-    "For the U.S. MOE, 0.1 squared is 0.01. For New York MOE, 0.2 squared equals 0.04."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
-  Teaching: psg.moe-plusminus, Using American Community Survey Estimates and Margins of Error, transcript PDF p7
-    "our MOEs are always displayed with a plus or minus sign. Now this is a good clue to remember that the estimate plus or minus the margin of error provides the confidence interval."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=7
+Chosen: ex.read-age.v1 (8 min), the latest answer on this skill was correct
+  Skill:   Read an ACS estimate with its margin of error (skill.read-estimate)
+  Answer:  evt.a.1, event 1, on item.read-income.v1: chose (a), correct
+  Source:  "the margin of error provided by the Census Bureau are always in the same units as the respective estimates. For instance, a percent estimate will have a margin of error that's in percents, and a median income estimate will have a margin of error in dollars."
+           Published ACS margins of error are in the same units as the estimate, so an income MOE is in dollars.
+           Introduction to the American Community Survey, transcript PDF p6 (psg.intro-units)
 
-Alternative shown: ex.age-sentence.v1 (10 min), rank 2, priority 4: the latest answer on this skill was correct
-  Task:      Further practice on the age case: decide whether a sentence can stay.
-  Earlier answer: evt.a.3 (event 3) on item.age-claim.v1
-    Prompt:  Your briefing compares 2024 ACS 1-year median age: the US is 39.2 ± 0.1 years and New York State is 40.1 ± 0.2 years. Which sentence, with its reason, can you defend?
-    Chose (a): New York State's median age is higher than the national median: the Bureau's test finds the difference statistically significant at 90 percent confidence.
-    Key:     correct. The comparison is supported by the Bureau's worked test, so it can be stated.
-  Judgment tested: skill.defend-comparison (Recognise when a comparison can be defended)
-  Teaching: psg.age-values, Using American Community Survey Estimates and Margins of Error, transcript PDF p10
-    "This example uses 2024 ACS 1-year data. So the median age for the U.S. is 39.2 while the median age for the total population of New York is 40.1."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
-  Teaching: psg.age-moes, Using American Community Survey Estimates and Margins of Error, transcript PDF p12
-    "For the U.S. MOE, 0.1 squared is 0.01. For New York MOE, 0.2 squared equals 0.04."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
-  Teaching: psg.age-significant, Using American Community Survey Estimates and Margins of Error, transcript PDF p12
-    "Since 4.02 is greater than 1, we can say with 90 percent confidence that the median age of the population of New York is statistically different than the national median age."
-    https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
+Alternative shown: ex.age-sentence.v1 (10 min), the latest answer on this skill was correct
+  Skill:   Recognise when a comparison can be defended (skill.defend-comparison)
+  Answer:  evt.a.3, event 3, on item.age-claim.v1: chose (a), correct
+  Source:  "Since 4.02 is greater than 1, we can say with 90 percent confidence that the median age of the population of New York is statistically different than the national median age."
+           Bureau's worked comparison finds the two median ages statistically different at 90 percent confidence.
+           Using American Community Survey Estimates and Margins of Error, transcript PDF p12 (psg.age-significant)
 
-Why ex.read-age.v1 ranks above ex.age-sentence.v1: same priority (further_practice); authored order 1 comes before 3.
+Why ex.read-age.v1 ranks above ex.age-sentence.v1: both have priority 4 (the latest answer on this skill was correct); authored order 1 comes before 3.
+
 Open need: skill.withhold-claim (latest answer evt.a.2 was wrong): no fresh exercise for this need.
 
-Rule (lower priority number wins):
-  1 recent miss on a goal skill
-  2 untested goal skill
-  3 two-case exercise, once both component skills have a correct latest answer
-  4 further practice on a skill already answered correctly
-  ties: authored order, then id; only exercises within the time budget and not yet attempted
-
-Result path:
-  (dec.a.2)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.1)-[:ANSWERED]->(item.read-income.v1)-[:TARGETS]->(skill.read-estimate)<-[:REQUIRES]-(goal.census-briefing)
-  (dec.a.2)-[:HAS_CANDIDATE]->(rank 1)-[:CITES]->(psg.age-values, psg.age-moes, psg.moe-plusminus)
+More: ./demo why dec.a.2 --full   (prompts, rationales, all sources, the rule, the graph path)
    ✓ no row for the removed exercise
 
 TERMINAL RUN PASS
