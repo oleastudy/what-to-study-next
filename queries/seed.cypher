@@ -19,7 +19,7 @@ CREATE (:Passage {id: p.id, document: p.document, doc_type: p.doc_type, url: p.u
 ;
 UNWIND $exercises AS x
 CREATE (:ExerciseVersion {id: x.id, role: x.role, ord: x.ord, minutes: x.minutes,
-                          case: x.case, task: x.task, prompt: x.prompt})
+                          case: x.case, scope: x.scope, task: x.task, prompt: x.prompt})
 ;
 UNWIND $exercises AS x
 UNWIND x.targets AS sid

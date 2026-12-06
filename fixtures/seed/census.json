@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Authored seed for the Census example. Figures and Bureau findings come from sources/manifest.json (cited by passage id). The goal, prompts, options, rationales and learners are written for this example; they are not Census Bureau material.",
+  "about": "Authored seed for the Census example. Figures and Bureau findings come from sources/manifest.json (cited by passage id). The goal, prompts, options, rationales and learners are written for this example; they are not Census Bureau material. Menu scope: same-case = further practice on a case the learner has already seen; new-case = the skill applied to figures not used for it before; integration = both cases together. No exercise claims transfer beyond these cases.",
   "rule_version": "priority-v1",
   "goal": {
     "id": "goal.census-briefing",
@@ -203,7 +203,8 @@
             "psg.intro-units"
           ]
         }
-      ]
+      ],
+      "scope": "new-case"
     },
     {
       "id": "ex.income-headline.v1",
@@ -250,7 +251,8 @@
             "psg.income-not-different"
           ]
         }
-      ]
+      ],
+      "scope": "same-case"
     },
     {
       "id": "ex.age-sentence.v1",
@@ -298,7 +300,8 @@
             "psg.income-not-different"
           ]
         }
-      ]
+      ],
+      "scope": "same-case"
     },
     {
       "id": "ex.match-both.v1",
@@ -355,7 +358,8 @@
             "psg.age-significant"
           ]
         }
-      ]
+      ],
+      "scope": "integration"
     }
   ],
   "learners": [

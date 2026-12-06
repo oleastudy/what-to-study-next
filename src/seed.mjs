@@ -25,7 +25,7 @@ export function seedParams() {
     }),
     exercises: seed.exercises.map((x) => ({
       id: x.id, role: x.role, ord: x.ord ?? null, minutes: x.minutes, case: x.case,
-      task: x.task ?? null, prompt: x.prompt,
+      task: x.task ?? null, scope: x.scope ?? null, prompt: x.prompt,
       targets: x.targets ?? [], draws_on: x.draws_on ?? [], cites: x.cites,
     })),
     options: seed.exercises.flatMap((x) =>

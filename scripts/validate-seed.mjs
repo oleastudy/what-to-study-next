@@ -27,6 +27,8 @@ for (const x of seed.exercises) {
     expect(Number.isInteger(x.ord), `${where}: menu exercise has an integer ord`);
     ords.push(x.ord);
     expect(typeof x.task === "string" && x.task.length > 0, `${where}: menu exercise states its task`);
+    expect(["same-case", "new-case", "integration"].includes(x.scope), `${where}: menu exercise has a scope label`);
+    expect((x.scope === "integration") === Boolean(x.draws_on), `${where}: only integration exercises draw on several skills`);
   } else {
     expect(x.ord === undefined, `${where}: history item has no ord`);
   }
