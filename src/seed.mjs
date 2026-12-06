@@ -34,7 +34,7 @@ export function seedParams() {
     learners: seed.learners.map(({ id, name, goal }) => ({ id, name, goal })),
     attempts: seed.learners.flatMap((l) => l.attempts.map((a) => ({ ...a, learner: l.id }))),
     facts: manifest.facts,
-    conclusions: manifest.conclusions.map((c) => ({ ...c, authored_note: c.authored_note ?? null })),
+    conclusions: manifest.conclusions,
   };
 }
 

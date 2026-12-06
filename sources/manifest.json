@@ -61,7 +61,7 @@
       "pdf_page": 6,
       "slide": null,
       "quote": "The Census Bureau uses a 90% confidence level as its standard. All ACS estimates published on data.census.gov have margins of error calculated at that 90% confidence level.",
-      "supports": "Published ACS margins of error are at the 90 percent confidence level."
+      "supports": "ACS estimates published on data.census.gov have margins of error at the 90 percent confidence level."
     },
     {
       "id": "psg.moe-plusminus",
@@ -133,7 +133,7 @@
       "pdf_page": 8,
       "slide": null,
       "quote": "Unless you take into account these MOEs, you cannot conclude that they are statistically different from one another.",
-      "supports": "Bureau wording: with such MOEs the medians cannot be concluded to differ."
+      "supports": "Method point: the MOEs must be taken into account, by statistical testing, before concluding that two estimates differ."
     },
     {
       "id": "psg.age-values",
@@ -228,7 +228,7 @@
     {
       "id": "fact.age.ny",
       "measure": "median age, 2024 ACS 1-year",
-      "geography": "New York",
+      "geography": "New York State",
       "hypothetical": false,
       "estimate": 40.1,
       "moe": 0.2,
@@ -243,21 +243,32 @@
   "conclusions": [
     {
       "id": "concl.income",
-      "statement": "Block group 5 has the larger estimate, but with these margins of error the Bureau's test finds the two medians not statistically different at the 90 percent confidence level. A briefing cannot claim a difference. It cannot claim the medians are equal either.",
       "significant": false,
-      "passage": "psg.income-not-different",
-      "authored_note": "The final sentence is this example's framing; the Bureau's passage establishes only that the difference is not significant."
+      "bureau_finding": "In the Bureau's worked test, the median household incomes of hypothetical block groups 1 and 5 are not statistically different. A result above 1.0 would mean a difference at the 90 percent confidence level.",
+      "passages": [
+        "psg.income-not-different",
+        "psg.test-rule"
+      ],
+      "briefing": "Block group 5 has the larger estimate. A briefing cannot claim its median income is higher, and it cannot claim the two medians are equal.",
+      "briefing_is_authored": true
     },
     {
       "id": "concl.age",
-      "statement": "The median age of New York (40.1 +/- 0.2 years) is statistically different from the national median age (39.2 +/- 0.1 years) at the 90 percent confidence level.",
       "significant": true,
-      "passage": "psg.age-significant"
+      "bureau_finding": "In the Bureau's worked test, the median age of New York State (40.1 ± 0.2 years) is statistically different from the national median age (39.2 ± 0.1 years) at 90 percent confidence.",
+      "passages": [
+        "psg.age-significant",
+        "psg.age-values",
+        "psg.age-moes"
+      ],
+      "briefing": "New York State's median age is higher than the nation's.",
+      "briefing_is_authored": true
     }
   ],
   "reuse": {
     "policy_url": "https://www.census.gov/about/policies/citation.html",
     "summary": "No explicit copyright or licence statement was found on the Census Bureau policy pages checked. The open data page (https://www.census.gov/about/policies/open-gov.html) says Census Bureau data is freely available for use and re-use, and the citation page asks users to cite the Census Bureau as the source. Short attributed quotations with links are treated as fine; whether the webinar PDFs may be redistributed was not confirmed, so they are not bundled.",
-    "bundled_material": "none; documents are linked and fetched on demand"
+    "bundled_material": "none; documents are linked and fetched on demand",
+    "endorsement": "The briefing goal, exercises, options, rationales and learners are written for this example. The Census Bureau has not reviewed or endorsed them."
   }
 }

@@ -5,7 +5,7 @@
 This is a small, standalone example built on the embedded [Relate](https://relatedb.ai/) graph database. It uses two worked comparisons from the U.S. Census Bureau's public American Community Survey (ACS) webinars:
 
 - **Median household income** in two hypothetical block groups. In the Bureau's worked test, the larger estimate does not establish a difference.
-- **Median age** in the US and New York. Here the Bureau's worked comparison finds a statistically significant difference.
+- **Median age** in the US and New York State. Here the Bureau's worked comparison finds a statistically significant difference.
 
 Every figure and finding is quoted verbatim from the published webinar materials, with its PDF page. See `sources/manifest.json` and `sources/VERIFICATION.md`.
 

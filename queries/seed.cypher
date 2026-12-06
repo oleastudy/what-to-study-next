@@ -66,6 +66,9 @@ MATCH (p:Passage {id: pid})
 CREATE (fa)-[:STATED_IN]->(p)
 ;
 UNWIND $conclusions AS c
-MATCH (p:Passage {id: c.passage})
-CREATE (:Conclusion {id: c.id, statement: c.statement, significant: c.significant,
-                     authored_note: c.authored_note})-[:STATED_IN]->(p)
+CREATE (cn:Conclusion {id: c.id, significant: c.significant, bureau_finding: c.bureau_finding,
+                       briefing: c.briefing, briefing_is_authored: c.briefing_is_authored})
+WITH cn, c
+UNWIND c.passages AS pid
+MATCH (p:Passage {id: pid})
+CREATE (cn)-[:STATED_IN]->(p)

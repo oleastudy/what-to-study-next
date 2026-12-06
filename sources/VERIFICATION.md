@@ -12,7 +12,7 @@ Page numbers are physical PDF page indexes (1-based). For the slide deck, the pr
 
 ## Passages
 
-Each check is: `pdftotext -layout -f PAGE -l PAGE FILE - | tr -s ' \n' ' ' | grep -c "<start of quote>"`, run from `sources/cache/`. Result is `1` for every passage below.
+`scripts/fetch-sources.sh` checks every passage. It extracts the stated PDF page with `pdftotext -layout`, normalises whitespace, and requires the **entire** quote to appear on that page. All 17 passages pass. The per-passage commands below were the first lookups used to find each passage. They match only the opening words of each quote.
 
 - `psg.intro-units` (doc.acs-intro-2025.transcript, PDF page 6)
   - Command: `pdftotext -layout -f 6 -l 6 2025-08-20-intro-to-acs-transcript.pdf - | tr -s ' \n' ' ' | grep -c "the margin of error provided by the Cens"`
@@ -66,12 +66,13 @@ Each check is: `pdftotext -layout -f PAGE -l PAGE FILE - | tr -s ' \n' ' ' | gre
   - Command: `pdftotext -layout -f 24 -l 24 2026-03-11-using-acs-estimates-margins-of-error-presentation.pdf - | tr -s ' \n' ' ' | grep -c "If the result is greater than 1.0, then "`
   - Result: 1 match.
 
-## Differences from the reported claims
+## Notes on anchors and wording
 
-- The 2025 intro transcript passage on matching MOE units to the estimate is on PDF page **6** (the reported page 6 is correct).
-- The two worked conclusions are not together on one page of the 2026 transcript. The age comparison result is on PDF page 12 (the age figures on page 10), the income block-group result is on page 10 (the cannot-conclude wording on page 8), not all on page 10.
-- The Bureau says the block groups are "not statistically different". It does **not** say that this proves the medians are equal; no such caveat appears in either transcript (searched for "prove", "no difference", "equal"). The manifest wording avoids claiming equality.
+- The 2025 intro transcript passage on matching MOE units to the estimate is on PDF page 6.
+- The two worked conclusions are on different pages of the 2026 transcript. The income result for the block groups is on PDF page 10, with the method point that MOEs must be tested on page 8. The age figures are on page 10, and the age result and its MOEs are on page 12.
+- The Bureau says the block groups are "not statistically different". It does **not** say that this proves the medians are equal; no such caveat appears in either transcript (searched for "prove", "no difference", "equal"). The "cannot claim they are equal" sentence in `concl.income` is this example's own briefing text. It is kept in a separate `briefing` field from the Bureau's finding.
 - The Bureau's stated test: take the difference of the estimates, divide by the square root of the sum of squared MOEs, and compare to 1.0 (greater than 1.0 means different at 90 percent). For the age example this is about 4.02. The critical value 1.645 is stated for converting standard errors to 90 percent MOEs. These are recorded, not derived here.
+- The age example compares the US with "the total population of New York State" (2026 transcript, PDF page 10). Later sentences shorten this to "New York". The manifest and exercises use "New York State" throughout.
 - The MOE confidence level (90 percent) is stated in both webinars; the units statement is on page 6 of the 2025 transcript and slide 8 of the 2026 deck.
 
 ## Reuse
