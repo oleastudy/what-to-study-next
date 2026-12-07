@@ -18,6 +18,7 @@
     "verify-fixture": "./demo verify-fixture",
     "test": "node --test tests/*.test.mjs",
     "terminal-run": "scripts/terminal-run.sh",
+    "scale": "node scripts/scale.mjs",
     "check": "npm run -s validate && ./demo verify-fixture && npm run -s smoke && npm run -s gate1 && npm test && scripts/terminal-run.sh"
   },
   "dependencies": {

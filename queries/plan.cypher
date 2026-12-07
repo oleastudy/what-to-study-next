@@ -15,9 +15,10 @@
 //                       correct latest attempt (and at least one attempt)
 //   4 further_practice  the latest attempt on the skill was correct
 //
-// "Latest" is decided by the graph pattern (no later attempt on the skill),
-// not by result order. Each row carries its own evidence: for every skill behind the reason, the
-// decisive attempt, the item it answered, and the skill and goal it reached.
+// "Latest" is the attempt on the skill with the highest seq, then id, within
+// the cutoff, chosen by comparing every such attempt (reduce), not by result
+// order. Each row carries its own evidence: for every skill behind the reason,
+// the decisive attempt, the item it answered, and the skill and goal it reached.
 MATCH (l:Learner {id: $learner})-[:PURSUES]->(g:Goal {id: $goal})
 CALL (l, g) {
   // Single-skill exercises
@@ -27,11 +28,12 @@ CALL (l, g) {
     AND NOT EXISTS { (l)-[:MADE]->(done:Attempt)-[:ANSWERED]->(x) WHERE done.seq <= $cutoff }
   OPTIONAL MATCH (l)-[:MADE]->(a:Attempt)-[:ANSWERED]->(item:ExerciseVersion)-[:TARGETS]->(s)
   WHERE a.seq <= $cutoff
-    // latest = no later attempt on the same skill within the cutoff
-    AND NOT EXISTS { (l)-[:MADE]->(b:Attempt)-[:ANSWERED]->(:ExerciseVersion)-[:TARGETS]->(s)
-                     WHERE b.seq <= $cutoff AND (b.seq > a.seq OR (b.seq = a.seq AND b.id > a.id)) }
-  WITH g, x, s, a, item
-  WITH g, x, s, collect({attempt: a.id, seq: a.seq, correct: a.correct, item: item.id})[0] AS latest
+  WITH g, x, s, collect({attempt: a.id, seq: a.seq, correct: a.correct, item: item.id}) AS tried
+  // latest = the attempt on this skill with the highest seq (then id) within the cutoff
+  WITH g, x, s, reduce(best = null, t IN tried |
+         CASE WHEN t.attempt IS NULL THEN best
+              WHEN best IS NULL OR t.seq > best.seq OR (t.seq = best.seq AND t.attempt > best.attempt) THEN t
+              ELSE best END) AS latest
   WITH g, x, s,
        CASE WHEN latest.attempt IS NULL THEN null ELSE latest END AS latest
   RETURN x,
@@ -61,11 +63,12 @@ CALL (l, g) {
   MATCH (x)-[:DRAWS_ON]->(s:Skill)
   OPTIONAL MATCH (l)-[:MADE]->(a:Attempt)-[:ANSWERED]->(item:ExerciseVersion)-[:TARGETS]->(s)
   WHERE a.seq <= $cutoff
-    // latest = no later attempt on the same skill within the cutoff
-    AND NOT EXISTS { (l)-[:MADE]->(b:Attempt)-[:ANSWERED]->(:ExerciseVersion)-[:TARGETS]->(s)
-                     WHERE b.seq <= $cutoff AND (b.seq > a.seq OR (b.seq = a.seq AND b.id > a.id)) }
-  WITH g, x, s, a, item
-  WITH g, x, s, collect({attempt: a.id, seq: a.seq, correct: a.correct, item: item.id})[0] AS latest
+  WITH g, x, s, collect({attempt: a.id, seq: a.seq, correct: a.correct, item: item.id}) AS tried
+  // latest = the attempt on this skill with the highest seq (then id) within the cutoff
+  WITH g, x, s, reduce(best = null, t IN tried |
+         CASE WHEN t.attempt IS NULL THEN best
+              WHEN best IS NULL OR t.seq > best.seq OR (t.seq = best.seq AND t.attempt > best.attempt) THEN t
+              ELSE best END) AS latest
   WITH g, x, collect({skill: s.id, goal: g.id, attempt: latest.attempt, item: latest.item,
                       correct: latest.correct, seq: latest.seq}) AS evidence
   WHERE size(evidence) > 0

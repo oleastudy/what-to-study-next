@@ -6,10 +6,13 @@
 MATCH (l:Learner {id: $learner})-[:PURSUES]->(g:Goal {id: $goal})-[:REQUIRES]->(s:Skill)
 MATCH (l)-[:MADE]->(a:Attempt)-[:ANSWERED]->(item:ExerciseVersion)-[:TARGETS]->(s)
 WHERE a.seq <= $cutoff
-  AND a.correct = false
-  AND NOT EXISTS { (l)-[:MADE]->(b:Attempt)-[:ANSWERED]->(:ExerciseVersion)-[:TARGETS]->(s)
-                   WHERE b.seq <= $cutoff AND (b.seq > a.seq OR (b.seq = a.seq AND b.id > a.id)) }
-RETURN s.id AS skill, s.title AS title, a.id AS attempt, a.seq AS seq, item.id AS item,
+WITH l, s, collect({attempt: a.id, seq: a.seq, correct: a.correct, item: item.id}) AS tried
+// latest = the attempt on this skill with the highest seq (then id) within the cutoff
+WITH l, s, reduce(best = null, t IN tried |
+       CASE WHEN best IS NULL OR t.seq > best.seq OR (t.seq = best.seq AND t.attempt > best.attempt) THEN t
+            ELSE best END) AS latest
+WHERE latest.correct = false
+RETURN s.id AS skill, s.title AS title, latest.attempt AS attempt, latest.seq AS seq, latest.item AS item,
        COLLECT { MATCH (s)<-[:TARGETS]-(x:ExerciseVersion)
                  WHERE x.ord IS NOT NULL AND x.minutes <= $minutes
                    AND NOT EXISTS { (l)-[:MADE]->(d:Attempt)-[:ANSWERED]->(x) WHERE d.seq <= $cutoff }
