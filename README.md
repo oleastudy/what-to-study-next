@@ -2,7 +2,11 @@
 
 > Two students are preparing for the same exam. Both scored 2/3 on the practice quiz, and each has 15 minutes to study next. What should each practise next, and why that instead of something else?
 
-This is a small, standalone example built on the embedded [Relate](https://relatedb.ai/) graph database. It uses two worked comparisons from the U.S. Census Bureau's public American Community Survey (ACS) webinars:
+## Use case
+
+A score says how many answers were wrong, not which ones. Two students with the same score can need different practice, and a student with little time needs the one exercise that matters most, with a reason they can check. This example keeps the course and each student's answers in an embedded [Relate](https://relatedb.ai/) graph, recommends the next exercise from that graph, and stores each recommendation with the answers and sources behind it.
+
+The course uses two worked comparisons from the U.S. Census Bureau's public American Community Survey (ACS) webinars:
 
 - **Median household income** in two hypothetical block groups. In the Bureau's worked test, the larger estimate does not establish a difference.
 - **Median age** in the US and New York State. Here the Bureau's worked comparison finds a statistically significant difference.
@@ -11,9 +15,21 @@ Every figure and Bureau finding used here rests on a verbatim, page-cited quotat
 
 Two synthetic students, Alice and Bob, are preparing for the same exam. Each answered the same three practice questions and scored 2/3. Alice claimed a difference the margins of error could not support. Bob held back a comparison the evidence did support. In the graph they are `Learner` nodes `learner.a` and `learner.b`, and the commands call them `A` and `B`. One Cypher query, run over the same menu of exercises and the same 15 minutes, recommends one next exercise for each, and the two differ. Each recommendation can be explained: the earlier answer that decided it, the judgment that answer tested, and the Census passage it rests on. After a new answer is recorded, `plan` reruns the Cypher ranking in a new process, and `diff` compares the two saved decisions to identify the new evidence.
 
-## Try it
+The relationships that matter are the ones from a student's answer to the skill it tested, from that skill to the exam goal and to the exercises that practise it, and from each exercise to the passage that supports it.
 
-Tested with Node 22.23.3 and `@relate/relate` 1.5.0 on linux-arm64, and reproduced independently on linux-x64.
+## How it uses Relate
+
+- **Mode: single file.** The graph is one Relate file, `fixtures/census.rl`, opened in process through the Node binding (`@relate/relate` 1.5.0). There is no server and no account.
+- **Why this mode:** a single file can be committed, so you get exactly the graph the demo uses and can inspect it without running anything. Each command opens the file in a new process, so every result shows what was persisted, not what a process held in memory. Copying the file gives a scratch graph to experiment on, and the standalone `relate` CLI can open the same file read-only.
+- **What the graph models:**
+  - *Course context:* a `Goal` that `REQUIRES` three `Skill`s; `ExerciseVersion`s that `TARGETS` (or, for the two-case exercise, `DRAWS_ON`) skills, `OFFERS` `Option`s and are `SUPPORTED_BY` source `Passage`s; each passage `BELONGS_TO` a `Lesson` (a webinar), and the Bureau's `Fact`s and `Conclusion`s are `STATED_IN` passages.
+  - *Student activity:* each `Learner` `PURSUES` the goal and `MADE` `Attempt`s, each of which `ANSWERED` an exercise and `SELECTED` an option.
+  - *Decisions:* each `Recommendation` is stored `FOR_LEARNER` and `FOR_GOAL`. It `CHOSE` one exercise, `CONSIDERED` an alternative, and `HAS_CANDIDATE` a ranked `Candidate` row for each eligible exercise. Each candidate `USED` the attempt behind it, and is `ABOUT` a skill and `OF` an exercise. Unmet needs are stored as `Need` nodes. An answer given to a recommended exercise is `PROMPTED_BY` that recommendation.
+- **Relate features used:** parameterised Cypher (every query is a file in `queries/`), explicit transactions for writes, read-only opens for every read command, and the standalone CLI for reading the file without Node.
+
+## Setup and run
+
+You need Node 22 and npm. Tested with Node 22.23.3 and `@relate/relate` 1.5.0 on linux-arm64, and reproduced independently on linux-x64. No API keys or paid services are used.
 
 ```sh
 npm ci
@@ -69,18 +85,11 @@ The exercise drops out of the ranking. Alice's need is still reported, with no f
 
 </details>
 
-### How the choice is made
+## Where the data lives
 
-Inside the query, lower priority wins:
-
-1. A goal skill whose latest answer was wrong.
-2. A goal skill with no answer yet.
-3. The two-case exercise, once both of its skills have a correct latest answer.
-4. Further practice on a skill whose latest answer was correct.
-
-Ties go by authored order, then id. `--minutes` is the time the student has available, and each exercise's duration is an authored estimate. Only exercises that fit the time budget, and that the student has not attempted, are eligible. If a need has no fresh exercise left, or only exercises over the budget, the need is still reported. Source passages explain the choice; they play no part in ranking. Each decision is stored in the graph as a `Recommendation` node. It holds every ranked `Candidate` row, linked to the attempts and source passages behind it, so `why` and `diff` read stored records and never re-rank. Each decision accepts one answer (`practise`). After that, or once newer evidence exists, run `plan` again.
-
-`fixtures/census.rl` is a native Relate store. The inputs that build it are public: `fixtures/seed/census.json` (the authored exercises and students) and `sources/manifest.json` (the attributed Census passages). The demo commands refuse to write to the fixture. They work on the copy that `./demo reset` makes, and only `./demo seed` rebuilds the fixture itself. `./demo verify-fixture` rebuilds the store from the inputs and compares it with the shipped file by logical id.
+- `fixtures/census.rl`: the shipped Relate store, with the course, both students' quiz answers and nothing else. The demo commands refuse to write to it.
+- `work/demo.rl`: the writable copy that `./demo reset` makes (not committed). Recommendations and new answers are written here.
+- `fixtures/seed/census.json` (the authored exercises and students) and `sources/manifest.json` (the attributed Census passages): the public inputs that build the fixture. Only `./demo seed` rebuilds the fixture itself, and `./demo verify-fixture` rebuilds the store from the inputs and compares it with the shipped file by logical id.
 
 Exercise versions, options and passages are treated as immutable, and a changed exercise gets a new version id. This is a convention of the seed, not something the store enforces. The answer, skill, rank and order behind each decision are stored on the decision itself.
 
@@ -97,7 +106,18 @@ relate --read-only --database fixtures/census.rl "
   ORDER BY learner, seq"
 ```
 
-### Backlog
+## How the choice is made
+
+Inside the query, lower priority wins:
+
+1. A goal skill whose latest answer was wrong.
+2. A goal skill with no answer yet.
+3. The two-case exercise, once both of its skills have a correct latest answer.
+4. Further practice on a skill whose latest answer was correct.
+
+Ties go by authored order, then id. `--minutes` is the time the student has available, and each exercise's duration is an authored estimate. Only exercises that fit the time budget, and that the student has not attempted, are eligible. If a need has no fresh exercise left, or only exercises over the budget, the need is still reported. Source passages explain the choice; they play no part in ranking. Each decision is stored in the graph as a `Recommendation` node. It holds every ranked `Candidate` row, linked to the attempts and source passages behind it, so `why` and `diff` read stored records and never re-rank. Each decision accepts one answer (`practise`). After that, or once newer evidence exists, run `plan` again.
+
+## Backlog
 
 The backlog is tracked with [Beads](https://github.com/gastownhall/beads) in `.beads/issues.jsonl`. From a fresh clone with `bd` installed (tested with bd 1.3.0):
 
