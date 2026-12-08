@@ -3,8 +3,8 @@
   "about": "Authored seed for the Census example. Figures and Bureau findings come from sources/manifest.json (cited by passage id). The goal, prompts, options, rationales and learners are written for this example; they are not Census Bureau material. Menu scope: same-case = further practice on a case the learner has already seen; new-case = the skill applied to figures not used for it before; integration = both cases together. No exercise claims transfer beyond these cases.",
   "rule_version": "priority-v1",
   "goal": {
-    "id": "goal.census-briefing",
-    "title": "Brief a colleague on what two ACS comparisons do and do not show"
+    "id": "goal.census-exam",
+    "title": "Prepare for an exam question on what two ACS comparisons do and do not show"
   },
   "skills": [
     {
@@ -367,7 +367,7 @@
     {
       "id": "learner.a",
       "name": "Learner A",
-      "goal": "goal.census-briefing",
+      "goal": "goal.census-exam",
       "attempts": [
         {
           "event": "evt.a.1",
@@ -392,7 +392,7 @@
     {
       "id": "learner.b",
       "name": "Learner B",
-      "goal": "goal.census-briefing",
+      "goal": "goal.census-exam",
       "attempts": [
         {
           "event": "evt.b.1",

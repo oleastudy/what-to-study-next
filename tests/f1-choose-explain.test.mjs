@@ -69,7 +69,7 @@ test("ties break by authored order, then id, deterministically", () => {
 
 test("cold start: a learner with no history gets an in-budget starter with an explicit no-evidence reason", () => {
   const s = freshStore("cold");
-  cypher(s, `MATCH (g:Goal {id: 'goal.census-briefing'}) CREATE (:Learner {id: 'learner.c', name: 'Learner C'})-[:PURSUES]->(g)`);
+  cypher(s, `MATCH (g:Goal {id: 'goal.census-exam'}) CREATE (:Learner {id: 'learner.c', name: 'Learner C'})-[:PURSUES]->(g)`);
   const d = demo(s, "plan", "C", "--minutes", "15").json;
   assert.equal(d.score.attempted, 0);
   assert.equal(d.cutoff, 0);

@@ -8,7 +8,7 @@ Page numbers are physical PDF page indexes (1-based). For the slide deck, the pr
 
 - The two block-group income figures (block groups 1 and 5) come from a **hypothetical** example. The Bureau says so explicitly ("our hypothetical block group", "In this hypothetical example"). They are not real places.
 - The median ages (US 39.2, New York 40.1) are 2024 ACS 1-year figures presented by the Bureau as a real example.
-- The briefing goal, exercises and learners in this demo are authored for this example. They are not Bureau material, and the Bureau has not reviewed or endorsed them.
+- The exam goal, exercises and learners in this demo are authored for this example. They are not Bureau material, and the Bureau has not reviewed or endorsed them.
 
 ## Passages
 

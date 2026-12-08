@@ -12,7 +12,7 @@ This is the `scripts/terminal-run.sh` part of that output. Each `./demo` line is
 ```text
 ━━ 1. Start clean, then compare two learners with the same 2/3 score
 $ ./demo reset
-Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 49b1b026dd51…)
+Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 10ce2dbceebf…)
 
 ━━ 1. (continued)
 $ ./demo compare A B --minutes 15
@@ -116,7 +116,7 @@ Rule (lower priority number wins):
   ties: authored order, then id; only unattempted exercises within the time budget
 
 Result path:
-  (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.2)-[:ANSWERED]->(item.income-claim.v1)-[:TARGETS]->(skill.withhold-claim)<-[:REQUIRES]-(goal.census-briefing)
+  (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.2)-[:ANSWERED]->(item.income-claim.v1)-[:TARGETS]->(skill.withhold-claim)<-[:REQUIRES]-(goal.census-exam)
   (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:CITES]->(psg.slide-bg1, psg.slide-bg5, psg.income-not-different)
    ✓ gives a result path with stable ids
 
