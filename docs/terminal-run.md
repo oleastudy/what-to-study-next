@@ -1,6 +1,6 @@
 # Terminal run from a fresh clone
 
-Recorded 2026-12-08 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at 6f698f4 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
+Recorded 2026-12-08 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at b60ddea (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
 
 ```sh
 git clone https://github.com/oleastudy/what-to-study-next.git && cd what-to-study-next
@@ -10,6 +10,7 @@ npm ci && npm run check
 This is the `scripts/terminal-run.sh` part of that output. Each `./demo` line is a separate process reopening the same `.rl` file.
 
 ```text
+
 ━━ 1. Start clean, then compare two learners with the same 2/3 score
 $ ./demo reset
 Fresh writable store work/demo.rl (copied from fixtures/census.rl; fixture unchanged, sha256 10ce2dbceebf…)
@@ -118,6 +119,9 @@ Rule (lower priority number wins):
 Result path:
   (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:USED]->(evt.a.2)-[:ANSWERED]->(item.income-claim.v1)-[:TARGETS]->(skill.withhold-claim)<-[:REQUIRES]-(goal.census-exam)
   (dec.a.1)-[:HAS_CANDIDATE]->(rank 1)-[:CITES]->(psg.slide-bg1, psg.slide-bg5, psg.income-not-different)
+
+Not candidates (stored with the decision):
+  ex.match-both.v1: its component skills did not all have a correct latest answer (skill.defend-comparison: evt.a.3 correct; skill.withhold-claim: evt.a.2 wrong)
    ✓ gives a result path with stable ids
 
 ━━ 3. A practises the chosen exercise (non-interactive form: --option)
@@ -196,11 +200,32 @@ More: ./demo why dec.a.1 --full   (prompts, rationales, all sources, the rule, t
    ✓ the old decision still cites evt.a.2
    ✓ and does not mention the later answer
 
-━━ 6. Inspect the file itself
+━━ 6. Bob answers his own exercise
+$ ./demo practise dec.b.2 --option a
+Recorded dec.b.2.answer (event 4) for learner.b: ex.age-sentence.v1, option a, correct.
+  The claim is supported, and the reason given is the one that supports it.
+Next: ./demo plan learner.b --minutes 15
+   ✓ B's answer is stored with an event id
+
+━━ 6. (continued) A new process plans again for B
+$ ./demo plan B --minutes 15
+Learner B · decision dec.b.3 · 15 min · evidence up to event 4
+Score so far: 3/4 (the score plays no part in the choice)
+Next:        ex.match-both.v1 (15 min)
+  because    both skills it combines have a correct latest answer [skill.defend-comparison + skill.withhold-claim]
+  evidence   dec.b.2.answer on ex.age-sentence.v1 (correct), evt.b.2 on item.income-claim.v1 (correct)
+Alternative: ex.read-age.v1 (8 min)
+  because    the latest answer on this skill was correct [skill.read-estimate]
+  evidence   evt.b.1 on item.read-income.v1 (correct)
+Explain:     ./demo why dec.b.3
+   ✓ B reaches the two-case exercise too
+   ✓ by B's own route
+
+━━ 7. Inspect the file itself
 $ ./demo inspect
 Store work/demo.rl
-Nodes:         Goal 1, Skill 3, Lesson 2, Passage 18, ExerciseVersion 7, Option 22, Learner 2, Attempt 7, Fact 4, Conclusion 2, Recommendation 4, Candidate 12, Need 3
-Relationships: REQUIRES 3, BELONGS_TO 18, TARGETS 6, SUPPORTED_BY 21, OFFERS 22, DRAWS_ON 2, CITES 93, PURSUES 2, MADE 7, ANSWERED 7, SELECTED 7, STATED_IN 13, FOR_LEARNER 4, FOR_GOAL 4, HAS_CANDIDATE 12, CHOSE 4, CONSIDERED 4, USED 25, HAS_NEED 3, OF 12, ABOUT 16, PROMPTED_BY 1
+Nodes:         Goal 1, Skill 3, Lesson 2, Passage 18, ExerciseVersion 7, Option 22, Learner 2, Attempt 8, Fact 4, Conclusion 2, Recommendation 5, Exclusion 5, Candidate 15, Need 3
+Relationships: REQUIRES 3, BELONGS_TO 18, TARGETS 6, SUPPORTED_BY 21, OFFERS 22, DRAWS_ON 2, CITES 106, PURSUES 2, MADE 8, ANSWERED 8, SELECTED 8, STATED_IN 13, FOR_LEARNER 5, FOR_GOAL 5, EXCLUDED 5, HAS_CANDIDATE 15, CHOSE 5, CONSIDERED 5, USED 40, HAS_NEED 3, OF 20, ABOUT 23, PROMPTED_BY 2
 Sources (passage, PDF page, used by exercises/options/facts):
   psg.age-moes               p12  3/0/2  https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
   psg.age-ny-state           p10  1/0/1  https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=10
@@ -222,7 +247,7 @@ Sources (passage, PDF page, used by exercises/options/facts):
   psg.test-rule              p12  0/4/0  https://www2.census.gov/about/training-workshops/2026/2026-03-11-using-acs-estimates-margins-of-error-transcript.pdf#page=12
    ✓ decisions and candidates are nodes in the store
 
-━━ 6. (continued) A read-only query, run directly on the file
+━━ 7. (continued) A read-only query, run directly on the file
 $ ./demo query MATCH (r:Recommendation)-[:FOR_LEARNER]->(l:Learner), (r)-[:CHOSE]->(x:ExerciseVersion) RETURN r.id AS decision, l.name AS learner, r.cutoff AS evidence_to, x.id AS chose ORDER BY decision
 decision  learner    evidence_to  chose                
 --------  ---------  -----------  ---------------------
@@ -230,7 +255,9 @@ dec.a.1   Learner A  3            ex.income-headline.v1
 dec.a.2   Learner A  4            ex.match-both.v1     
 dec.b.1   Learner B  3            ex.age-sentence.v1   
 dec.b.2   Learner B  3            ex.age-sentence.v1   
+dec.b.3   Learner B  4            ex.match-both.v1     
    ✓ lists every recorded decision
+   ✓ including B's
 
 ━━ Control: before the change (scratch copy)
 $ env DEMO_STORE=work/control.rl ./demo plan A --minutes 15
