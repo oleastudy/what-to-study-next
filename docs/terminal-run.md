@@ -1,6 +1,6 @@
 # Terminal run from a fresh clone
 
-Recorded 2026-12-06 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at b0d4386 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
+Recorded 2026-12-08 from a fresh, signed-out clone of github.com/oleastudy/what-to-study-next at 6f698f4 (Node v22.23.3, @relate/relate 1.5.0, linux-arm64), with:
 
 ```sh
 git clone https://github.com/oleastudy/what-to-study-next.git && cd what-to-study-next
