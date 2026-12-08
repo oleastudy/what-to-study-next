@@ -2,6 +2,8 @@
 
 > Two students are preparing for the same exam. Both scored 2/3 on the practice quiz, and each has 15 minutes to study next. What should each practise next, and why that instead of something else?
 
+**Quick look:** the ranking is one Cypher query, [`queries/plan.cypher`](queries/plan.cypher). The graph is one file, `fixtures/census.rl`; `./demo inspect --store fixtures/census.rl` summarises it after `npm ci`. Then follow [Setup and run](#setup-and-run).
+
 ## Use case
 
 A score says how many answers were wrong, not which ones. Two students with the same score can need different practice, and a student with little time needs the one exercise that matters most, with a reason they can check. This example keeps the course and each student's answers in an embedded [Relate](https://relatedb.ai/) graph, recommends the next exercise from that graph, and stores each recommendation with the answers and sources behind it.
@@ -20,12 +22,12 @@ The relationships that matter are the ones from a student's answer to the skill 
 ## How it uses Relate
 
 - **Mode: single file.** The graph is one Relate file, `fixtures/census.rl`, opened in process through the Node binding (`@relate/relate` 1.5.0). There is no server and no account.
-- **Why this mode:** a single file can be committed, so you get exactly the graph the demo uses and can inspect it without running anything. Each command opens the file in a new process, so every result shows what was persisted, not what a process held in memory. Copying the file gives a scratch graph to experiment on, and the standalone `relate` CLI can open the same file read-only.
+- **Why this mode:** a single file can be committed, so you get exactly the graph the demo uses and can inspect it without rebuilding it or starting a server. Each command opens the file in a new process, so every result shows what was persisted, not what a process held in memory. Copying the file gives a scratch graph to experiment on, and the standalone `relate` CLI can open the same file read-only.
 - **What the graph models:**
   - *Course context:* a `Goal` that `REQUIRES` three `Skill`s; `ExerciseVersion`s that `TARGETS` (or, for the two-case exercise, `DRAWS_ON`) skills, `OFFERS` `Option`s and are `SUPPORTED_BY` source `Passage`s; each passage `BELONGS_TO` a `Lesson` (a webinar), and the Bureau's `Fact`s and `Conclusion`s are `STATED_IN` passages.
   - *Student activity:* each `Learner` `PURSUES` the goal and `MADE` `Attempt`s, each of which `ANSWERED` an exercise and `SELECTED` an option.
-  - *Decisions:* each `Recommendation` is stored `FOR_LEARNER` and `FOR_GOAL`. It `CHOSE` one exercise, `CONSIDERED` an alternative, and `HAS_CANDIDATE` a ranked `Candidate` row for each eligible exercise. Each candidate `USED` the attempt behind it, and is `ABOUT` a skill and `OF` an exercise. Unmet needs are stored as `Need` nodes. An answer given to a recommended exercise is `PROMPTED_BY` that recommendation.
-- **Relate features used:** parameterised Cypher (every query is a file in `queries/`), explicit transactions for writes, read-only opens for every read command, and the standalone CLI for reading the file without Node.
+  - *Decisions:* each `Recommendation` is stored `FOR_LEARNER` and `FOR_GOAL`. It `CHOSE` one exercise, `CONSIDERED` an alternative, and `HAS_CANDIDATE` a ranked `Candidate` row for each eligible exercise. Each candidate `USED` the attempt behind it, and is `ABOUT` a skill and `OF` an exercise. Unmet needs are stored as `Need` nodes. Each decision also stores an `Exclusion` for every other menu exercise that serves its goal, with the reason and the attempts behind it, and lists the menu exercises outside the goal on the decision itself, so an old explanation does not depend on later course edits. An answer given to a recommended exercise is `PROMPTED_BY` that recommendation.
+- **Relate features used:** parameterised Cypher (every query the commands run is a file in `queries/`), explicit transactions for the writes that record decisions and answers, read-only opens for every read command, the standalone CLI for reading the file without Node, and Relate's Python visualiser (`relate.viz`) for drawing a stored decision.
 
 ## Setup and run
 
@@ -41,6 +43,8 @@ npm ci
 ./demo plan B --minutes 15                # Bob's recommendation depends only on Bob's work
 ./demo diff dec.a.1 dec.a.2               # compares the two saved decisions and identifies the new evidence
 ./demo why dec.a.1                        # the original decision still shows the evidence it had
+./demo practise dec.b.2 --option a        # Bob answers his age exercise correctly
+./demo plan B --minutes 15                # Bob reaches the same two-case exercise by his own route
 ./demo inspect                            # nodes, relationships and source locators in the file
 ./demo query "MATCH (r:Recommendation)-[:CHOSE]->(x) RETURN r.id, x.id"   # any read-only Cypher
 ```
@@ -93,9 +97,11 @@ The exercise drops out of the ranking. Alice's need is still reported, with no f
 
 Exercise versions, options and passages are treated as immutable, and a changed exercise gets a new version id. This is a convention of the seed, not something the store enforces. The answer, skill, rank and order behind each decision are stored on the decision itself.
 
+Adding course material is a change to the data, not the code. A new exercise needs an id, a duration, a place in the authored order, its `TARGETS` (or `DRAWS_ON`) links to skills, and the passage that supports it. The next `plan` ranks it with everything else, and earlier decisions keep what they stored.
+
 ### Reading the store without Node
 
-The answers both students gave are stored in the graph. The query below is `queries/judge/attempts.cypher`, and `./demo query queries/judge/attempts.cypher` runs it through the Node binding. The standalone Relate CLI (`relate` 1.5.0) gives the same 6 rows; `docs/relate-cli.md` has the recorded run. The CLI's Linux build needs glibc 2.39 or newer (for example Ubuntu 24.04 or Debian 13). Open the shipped fixture read-only, or use a copy: opening a store with a different engine version may migrate it in place.
+The answers both students gave are stored in the graph. The query below is `queries/judge/attempts.cypher`, and `./demo query --store fixtures/census.rl queries/judge/attempts.cypher` runs it read-only through the Node binding. The standalone Relate CLI (`relate` 1.5.0) gives the same 6 rows; `docs/relate-cli.md` has the recorded run. The CLI's Linux build needs glibc 2.39 or newer (for example Ubuntu 24.04 or Debian 13). Open the shipped fixture read-only, or use a copy: opening a store with a different engine version may migrate it in place.
 
 ```sh
 relate --read-only --database fixtures/census.rl "
@@ -104,6 +110,15 @@ relate --read-only --database fixtures/census.rl "
   RETURN l.name AS learner, a.seq AS seq, a.id AS event, x.id AS exercise,
          o.key AS chose, a.correct AS correct, s.id AS skill
   ORDER BY learner, seq"
+```
+
+### Seeing a decision in Relate's visualiser
+
+After the run above, `scripts/viz.py` draws stored decisions with Relate's Python visualiser. It opens `work/demo.rl` read-only, runs `queries/judge/decision-path.cypher` and writes `work/viz.html`. The page shows each decision, its chosen exercise, the answers it used, and the skills those answers tested. This step is optional and needs Python 3.9 or newer.
+
+```sh
+pip install relate-db==1.5.0 neo4j-viz==1.14.0   # in a virtual environment
+python3 scripts/viz.py dec.a.2 dec.b.3           # both students' final decisions, side by side
 ```
 
 ## How the choice is made

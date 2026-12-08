@@ -212,10 +212,13 @@ function buildMain() {
     RETURN count(a) AS used, count(CASE WHEN NOT EXISTS { (l)-[:MADE]->(a) } THEN 1 END) AS foreign`)[0];
   const isoNeed = count(conn, `MATCH (r:Recommendation)-[:FOR_LEARNER]->(l:Learner), (r)-[:HAS_NEED]->(:Need)-[:USED]->(a:Attempt)
     RETURN count(a) AS used, count(CASE WHEN NOT EXISTS { (l)-[:MADE]->(a) } THEN 1 END) AS foreign`)[0];
+  const isoExcl = count(conn, `MATCH (r:Recommendation)-[:FOR_LEARNER]->(l:Learner), (r)-[:EXCLUDED]->(:Exclusion)-[:USED]->(a:Attempt)
+    RETURN count(a) AS used, count(CASE WHEN NOT EXISTS { (l)-[:MADE]->(a) } THEN 1 END) AS foreign`)[0];
   const isolation = { recommendations: nrec, candidate_used_links: Number(iso.used), recommendation_used_links: Number(isoRec.used), need_used_links: Number(isoNeed.used),
-    foreign: Number(iso.foreign) + Number(isoRec.foreign) + Number(isoNeed.foreign) };
+    exclusion_used_links: Number(isoExcl.used),
+    foreign: Number(iso.foreign) + Number(isoRec.foreign) + Number(isoNeed.foreign) + Number(isoExcl.foreign) };
   check("isolation: every USED attempt belongs to the recommendation's learner", isolation.foreign === 0 && isolation.candidate_used_links > 0,
-    `${isolation.candidate_used_links} candidate links, ${isolation.recommendation_used_links} recommendation links, ${isolation.need_used_links} need links checked across ${nrec} recommendations; ${isolation.foreign} foreign`);
+    `${isolation.candidate_used_links} candidate links, ${isolation.recommendation_used_links} recommendation links, ${isolation.need_used_links} need links, ${isolation.exclusion_used_links} exclusion links checked across ${nrec} recommendations; ${isolation.foreign} foreign`);
 
   // personalisation
   const distinctSets = {}, tiers = { 1: 0, 2: 0, 3: 0, 4: 0, none: 0 }, tierByCourse = {};

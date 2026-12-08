@@ -57,10 +57,17 @@ step "5. (continued) The original explanation still shows the evidence it had" .
 expect "the old decision still cites evt.a.2" "Answer: +evt.a.2"
 reject "and does not mention the later answer" "dec.a.1.answer"
 
-step "6. Inspect the file itself" ./demo inspect
-expect "decisions and candidates are nodes in the store" "Recommendation [0-9]+, Candidate [0-9]+"
-step "6. (continued) A read-only query, run directly on the file" ./demo query "MATCH (r:Recommendation)-[:FOR_LEARNER]->(l:Learner), (r)-[:CHOSE]->(x:ExerciseVersion) RETURN r.id AS decision, l.name AS learner, r.cutoff AS evidence_to, x.id AS chose ORDER BY decision"
+step "6. Bob answers his own exercise" ./demo practise dec.b.2 --option a
+expect "B's answer is stored with an event id" "Recorded dec.b.2.answer \(event 4\)"
+step "6. (continued) A new process plans again for B" ./demo plan B --minutes 15
+expect "B reaches the two-case exercise too" "Next: +ex.match-both.v1"
+expect "by B's own route" "dec.b.2.answer on ex.age-sentence.v1 \(correct\), evt.b.2 on item.income-claim.v1 \(correct\)"
+
+step "7. Inspect the file itself" ./demo inspect
+expect "decisions and candidates are nodes in the store" "Recommendation [0-9]+, (Exclusion [0-9]+, )?Candidate [0-9]+"
+step "7. (continued) A read-only query, run directly on the file" ./demo query "MATCH (r:Recommendation)-[:FOR_LEARNER]->(l:Learner), (r)-[:CHOSE]->(x:ExerciseVersion) RETURN r.id AS decision, l.name AS learner, r.cutoff AS evidence_to, x.id AS chose ORDER BY decision"
 expect "lists every recorded decision" "dec.a.2 +Learner A +4 +ex.match-both.v1"
+expect "including B's" "dec.b.3 +Learner B +4 +ex.match-both.v1"
 
 # Control: change one relationship in a scratch copy; the program is untouched.
 cp fixtures/census.rl work/control.rl

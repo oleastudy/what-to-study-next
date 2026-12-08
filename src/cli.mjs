@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { ROOT, open, run, plain } from "./store.mjs";
-import { buildStore } from "./seed.mjs";
+import { buildStore, removeStoreFile } from "./seed.mjs";
 import { decide, explain, practise, practisePrompt, diff, REASONS, RULE, answerRefusal } from "./decisions.mjs";
 import { readSync } from "node:fs";
 
@@ -88,7 +88,7 @@ const commands = {
     if (isFixture(STORE)) throw new Error("refusing to reset onto the shipped fixture; DEMO_STORE must name a separate file");
     const before = sha256(FIXTURE);
     mkdirSync(path.dirname(STORE), { recursive: true });
-    rmSync(STORE, { recursive: true, force: true });
+    removeStoreFile(STORE);
     copyFileSync(FIXTURE, STORE);
     const after = sha256(FIXTURE);
     if (before !== after) throw new Error("the shipped fixture changed during reset");
@@ -279,14 +279,44 @@ function renderDecision(d, { indent = "" } = {}) {
   return lines.join("\n");
 }
 
-/** Why an exercise was not a candidate, from the why-not query's eligibility facts. */
+/** Why an exercise was not a candidate, from the Exclusion stored with the decision. */
+const STORED_REASONS = {
+  already_attempted: (n) => `already attempted as ${n.attempted.join(", ")}, and only exercises not yet attempted are eligible`,
+  not_in_goal: () => "it did not serve this goal",
+  over_budget: (n) => `it takes ${n.minutes} min, over the ${n.budget} min budget`,
+  components_not_ready: () => "its component skills did not all have a correct latest answer",
+  beyond_candidate_limit: () => "it was eligible, but ranked below the number of candidates a decision keeps",
+  not_on_menu: () => "it was not on the menu when this decision was made",
+};
+
+/**
+ * Why an exercise was not a candidate. A stored reason is used as recorded.
+ * Otherwise (a decision recorded without exclusions) the why-not query's facts
+ * are used: attempts and budget are the decision's own, course links are read
+ * as they are now, so when the current facts would make it eligible, say that
+ * the links have changed.
+ */
 function notCandidateText(n) {
+  if (n.reason && STORED_REASONS[n.reason]) return STORED_REASONS[n.reason](n);
+  const componentsReady = (n.components ?? []).length > 0 && n.components.every((c) => c.latest?.correct === true);
   return n.history_item ? "it is an earlier assessment item, not a menu exercise"
     : n.attempted?.length ? `already attempted as ${n.attempted.join(", ")}, and only exercises not yet attempted are eligible`
-    : !n.serves_goal ? "it does not serve this goal"
+    : !n.serves_goal ? "in the current course map it does not serve this goal"
     : n.minutes > n.budget ? `it takes ${n.minutes} min, over the ${n.budget} min budget`
-    : n.draws_on?.length ? "its component skills did not all have a correct latest answer"
-    : "it was not eligible";
+    : n.draws_on?.length && !componentsReady ? "its component skills did not all have a correct latest answer"
+    : "it would be eligible under the current course links, so they have changed since this decision";
+}
+
+/** One stored Exclusion row from why.cypher, with the latest answers behind a components_not_ready reason. */
+function exclusionText(e) {
+  const text = notCandidateText({ ...e, attempted: e.used.map((u) => u.attempt) });
+  if (e.reason !== "components_not_ready") return text;
+  const skills = [...new Set([...e.used.map((u) => u.skill), ...e.not_ready])].sort();
+  const latest = skills.map((sk) => {
+    const u = e.used.find((x) => x.skill === sk);
+    return `${sk}: ${u ? `${u.attempt} ${u.correct ? "correct" : "wrong"}` : "no answer yet"}`;
+  });
+  return `${text} (${latest.join("; ")})`;
 }
 
 function needText(n, minutes) {
@@ -411,6 +441,10 @@ const render = {
       ? w1.evidence.map((e) => `(${w.decision})-[:HAS_CANDIDATE]->(rank ${w1.rank})-[:USED]->(${e.attempt})-[:ANSWERED]->(${e.item})-[:TARGETS]->(${e.skill})<-[:REQUIRES]-(${w.goal})`)
       : [`(${w.decision})-[:HAS_CANDIDATE]->(rank ${w1.rank})-[:OF]->(${w1.exercise}); no attempt used`];
     parts.push("", "Result path:", ...path1.map((p) => `  ${p}`), `  (${w.decision})-[:HAS_CANDIDATE]->(rank ${w1.rank})-[:CITES]->(${w1.cites.map((c) => c.passage).join(", ")})`);
+    if (w.exclusions?.length || w.off_goal?.length) {
+      parts.push("", "Not candidates (stored with the decision):", ...w.exclusions.map((e) => `  ${e.exercise}: ${exclusionText(e)}`));
+      if (w.off_goal?.length) parts.push(`  did not serve this goal: ${w.off_goal.join(", ")}`);
+    }
     return parts.join("\n");
   },
   seed: (r) => `Seeded ${r.store}: ${r.nodes_created} nodes, ${r.relationships_created} relationships\nsha256 ${r.sha256}`,

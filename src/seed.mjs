@@ -1,5 +1,5 @@
 // Build a native Relate store from the public seed inputs.
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { ROOT, open, cypher, inTransaction, plain } from "./store.mjs";
 
@@ -38,9 +38,19 @@ export function seedParams() {
   };
 }
 
+/**
+ * Remove a store file before it is replaced. Only a `.rl` file is removed, and
+ * never a directory, so a mistyped DEMO_STORE or --out cannot delete anything else.
+ */
+export function removeStoreFile(file) {
+  if (path.extname(file) !== ".rl") throw new Error(`refusing to replace ${file}: a store file name must end in .rl`);
+  if (existsSync(file) && statSync(file).isDirectory()) throw new Error(`refusing to replace ${file}: it is a directory`);
+  rmSync(file, { force: true });
+}
+
 /** Create `file` from scratch. Returns the stats of each statement. */
 export function buildStore(file) {
-  rmSync(file, { recursive: true, force: true });
+  removeStoreFile(file);
   const params = seedParams();
   const { db, conn } = open(file);
   for (const label of LABELS) {

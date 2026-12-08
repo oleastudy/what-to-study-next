@@ -47,8 +47,8 @@ function nextDecisionId(learnerId, existing) {
 }
 
 /**
- * Choose and record. The plan query, the needs query and the write share one
- * transaction, and the rows written are exactly the rows the plan query returned.
+ * Choose and record. The plan, needs and exclusions queries and the write share
+ * one transaction, and the rows written are exactly the rows those queries returned.
  */
 export function decide(conn, { ref, minutes, cutoff, at = new Date().toISOString() }) {
   if (!Number.isInteger(minutes) || minutes <= 0) throw new Error("--minutes must be a positive whole number");
@@ -59,8 +59,11 @@ export function decide(conn, { ref, minutes, cutoff, at = new Date().toISOString
     const pinned = cutoff === undefined ? latest.seq : Math.min(cutoff, latest.seq);
     const rows = rank(conn, { learner: who.learner, goal: who.goal, minutes, cutoff: pinned });
     const needs = run(conn, "needs", { learner: who.learner, goal: who.goal, minutes, cutoff: pinned });
+    const { exclusions, off_goal } = run(conn, "exclusions", { learner: who.learner, goal: who.goal, minutes, cutoff: pinned,
+      candidates: rows.map((r) => r.exercise) })[0];
     const id = nextDecisionId(who.learner, latest.decision_ids);
-    runStatements(conn, "record-decision", { id, learner: who.learner, goal: who.goal, minutes, cutoff: pinned, at, rows, needs });
+    runStatements(conn, "record-decision", { id, learner: who.learner, goal: who.goal, minutes, cutoff: pinned, at, rows, needs,
+      exclusions, off_goal });
     return { decision: id, learner: who.learner, name: who.name, goal: who.goal, rule_version: who.rule_version,
       minutes, cutoff: pinned, rows, needs };
   });
@@ -96,11 +99,54 @@ export function explain(conn, decisionId, alternative) {
     other = found ?? null;
     if (!found) {
       const id = String(alternative).includes(".") ? alternative : `ex.${alternative}.v1`;
-      notCandidate = run(conn, "why-not", { decision: decisionId, exercise: id })[0];
+      notCandidate = whyNot(conn, d, id);
       if (!notCandidate) throw new Error(`no exercise "${alternative}"`);
     }
   }
   return { ...plain(d), winner, other, not_candidate: notCandidate, comparison: compareRows(winner, other) };
+}
+
+/**
+ * Why `exercise` was not a candidate in decision `d` (a row from why.cypher).
+ * What was stored with the decision comes first, so the answer does not depend
+ * on later course edits: its Exclusion, else its place in the decision's
+ * off_goal list. why-not.cypher, which reads the current course links, is only
+ * a fallback for a decision recorded without exclusions, and for an earlier
+ * assessment item, which is never on the menu.
+ */
+function whyNot(conn, d, exercise) {
+  const e = d.exclusions.find((x) => x.exercise === exercise);
+  if (e) return storedWhyNot(e);
+  if (d.off_goal?.includes(exercise)) {
+    return { exercise, minutes: null, budget: d.minutes, history_item: false, stored: true, reason: "not_in_goal",
+      serves_goal: false, attempted: [], draws_on: [], components: [], not_ready: [] };
+  }
+  const live = run(conn, "why-not", { decision: d.decision, exercise })[0];
+  if (!live) return null;
+  // `excluded` is present (0 included) on every decision recorded with exclusions.
+  const recorded = d.excluded !== null && d.excluded !== undefined;
+  if (recorded && !live.history_item) {
+    // Neither a candidate nor excluded: it joined the menu after this decision.
+    return { exercise, minutes: live.minutes, budget: live.budget, history_item: false, stored: true, reason: "not_on_menu" };
+  }
+  return { ...live, stored: false };
+}
+
+/** A stored Exclusion in the same shape as a why-not row, plus its reason and attempts. */
+function storedWhyNot(e) {
+  const components = e.reason === "components_not_ready"
+    ? [...new Set([...e.used.map((u) => u.skill).filter(Boolean), ...e.not_ready])].sort() : [];
+  return {
+    exercise: e.exercise, minutes: e.minutes, budget: e.budget, history_item: false, stored: true, reason: e.reason,
+    serves_goal: e.reason !== "not_in_goal",
+    attempted: e.reason === "already_attempted" ? e.used.map((u) => u.attempt) : [],
+    draws_on: components,
+    components: components.map((skill) => {
+      const u = e.used.find((x) => x.skill === skill);
+      return { skill, latest: u ? { attempt: u.attempt, seq: u.seq, correct: u.correct } : null };
+    }),
+    not_ready: e.not_ready,
+  };
 }
 
 function compareRows(a, b) {
@@ -189,8 +235,8 @@ export function diff(conn, oldId, newId) {
     .filter((m) => JSON.stringify(m.before) !== JSON.stringify(m.after))
     .map((m) => ({
       ...m,
-      ...(m.after ? {} : { why_not: run(conn, "why-not", { decision: newId, exercise: m.exercise })[0] ?? null }),
-      ...(m.before ? {} : { why_not_before: run(conn, "why-not", { decision: oldId, exercise: m.exercise })[0] ?? null }),
+      ...(m.after ? {} : { why_not: whyNot(conn, b, m.exercise) }),
+      ...(m.before ? {} : { why_not_before: whyNot(conn, a, m.exercise) }),
     }));
   const listed = (es) => es.map((e) => e.attempt).join(", ");
   let explanation;
@@ -203,11 +249,15 @@ export function diff(conn, oldId, newId) {
       : "the ordering persisted: no new evidence was recorded between the two decisions";
   } else if (!changed) {
     explanation = `new evidence (${listed(d.new_evidence)}) was recorded, but the same exercise still ranks first`;
-  } else if (decisive.length) {
-    explanation = `the new choice rests on new evidence ${listed(decisive)}`;
+  } else if (before && before.minutes > d.new_minutes) {
+    // The budget alone rules out the earlier choice; do not credit the new evidence with it.
+    explanation = `the earlier choice takes ${before.minutes} min, over the new ${d.new_minutes}-minute budget` +
+      (decisive.length ? `; the new choice rests on new evidence ${listed(decisive)}`
+        : `; new evidence ${listed(d.new_evidence)} was also recorded`);
   } else {
-    explanation = `new evidence ${listed(d.new_evidence)} removed or reprioritised the earlier choice` +
-      (d.old_minutes !== d.new_minutes ? `, and the budget changed from ${d.old_minutes} to ${d.new_minutes} minutes` : "");
+    const budget = d.old_minutes !== d.new_minutes ? `, and the budget changed from ${d.old_minutes} to ${d.new_minutes} minutes` : "";
+    explanation = decisive.length ? `the new choice rests on new evidence ${listed(decisive)}${budget}`
+      : `new evidence ${listed(d.new_evidence)} removed or reprioritised the earlier choice${budget}`;
   }
   return {
     learner: d.learner, name: d.name, old: oldId, new: newId,
