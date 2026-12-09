@@ -2,6 +2,8 @@
 
 > Two students are preparing for the same exam. Both scored 2/3 on the practice quiz, and each has 15 minutes to study next. What should each practise next, and why that instead of something else?
 
+**Demo video (2 min):** https://youtu.be/1CWPpegQgnI
+
 **Quick look:** the ranking is one Cypher query, [`queries/plan.cypher`](queries/plan.cypher). The graph is one file, `fixtures/census.rl`; `./demo inspect --store fixtures/census.rl` summarises it after `npm ci`. Then follow [Setup and run](#setup-and-run).
 
 ## Use case
